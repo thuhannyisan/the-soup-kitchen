@@ -1,0 +1,67 @@
+# The Soup Kitchen — Visual Prototype 001
+
+A small interactive kitchen with original isometric artwork, a large metal stockpot, warm window light, wood counters, ceramic jars, five ingredients and an animated simmer.
+
+## Play immediately
+
+Double-click **Kitchen-001.html**. This self-contained build includes all code and artwork and needs no internet or installation. If a browser restricts local files, use the server below.
+
+## Run from source
+
+Requires **Node.js 24 or later**. No dependencies to install; `npm install` is unnecessary.
+
+```sh
+cd kitchen-001
+npm run dev
+```
+
+Open http://localhost:5173. Stop with Ctrl+C. `npm run dev` builds once; after editing, run `npm run build` and refresh. `npm run preview` serves an existing build. The server binds all interfaces for testing on a phone on the same network, where permitted by local network/firewall settings; use the computer's LAN address and port 5173. No network settings are changed by this project.
+
+```sh
+npm run build
+npm test
+```
+
+The build writes a modular static site in `dist/` and the single-file `Kitchen-001.html`. Node strips TypeScript syntax; **this is not a static type-check**. It may print Node's experimental type-stripping warning. Production deployment can serve `dist/` on any static host.
+
+## Controls
+
+- Click/tap an ingredient, then click/tap the pot or **Add to pot**.
+- Alternatively drag an ingredient from the board into the pot.
+- **Heat** cycles Low → Medium → High → Off. Steam and bubbles respond immediately.
+- **Stir gently** creates a three-second swirl and moves the ingredients.
+- **Start fresh** empties the pot, cancels falling ingredients, and restores low heat.
+- Keyboard: Tab between ingredient and stove buttons; Enter/Space activates them. The Add to pot button is the keyboard equivalent of clicking the canvas.
+- Maximum 24 additions. Repeated ingredients are allowed. Nothing is scored or saved.
+
+## Source organization
+
+| File | Responsibility |
+| --- | --- |
+| `src/KitchenScene.ts` | Canvas renderer, camera scaling, pot hit-testing, steam, falling ingredients and ripples |
+| `src/main.ts` | DOM controls, pointer drag/tap handling, status announcements |
+| `src/state.js` | Independent cooking state and ingredient definitions |
+| `src/style.css` | Desktop and mobile presentation, visible keyboard focus |
+| `public/assets/` | Seven original SVG assets; no external artwork or fonts |
+| `create-art.mjs` | Reproducible source for all SVG artwork |
+| `build.mjs`, `server.mjs` | Dependency-free compilation/packaging and local static server |
+| `tests/` | State, renderer contract, mobile coordinate mapping and offline packaging checks |
+
+## Visual and technical decisions
+
+Fixed oblique composition with sage tilework, subdued warm wood, stone flooring and brushed metal. The room is baked into one textured SVG layer; the pot, soup, falling ingredients and steam are composited in explicit back-to-front order. There is no moving actor requiring per-frame world depth sorting. The mobile camera crops the room's outer edges while keeping the pot central. Controls stack below the scene.
+
+The brief provisionally selected Phaser. Registry DNS failed in the available environment, so this version uses Canvas 2D and TypeScript to guarantee a runnable, reproducible offline build. It proves composition and interaction, **not Phaser performance or integration**. Keeping state and DOM input separate permits a later Phaser scene adapter.
+
+## Verification and limitations
+
+- Build passed on Node 24.19.0.
+- Three state tests passed: selection/addition, capacity/reset, heat cycle.
+- Additional renderer and packaging tests cover asset loading, animation calls, reset, desktop/mobile hit coordinates, and standalone script syntax.
+- Actual desktop/mobile browser visual and interaction QA could not be completed: the browser could not connect to the local server and its security policy blocked file URLs. Mock renderer tests do not establish browser rendering quality, touch usability or frame rate.
+- No audio, chemistry, customers, persistence, accounts or cloud services. Tomato changes broth color as simple visual feedback, not a simulated flavor system.
+- Artwork is restrained procedural illustration, not photorealistic 3D. Lighting is baked; steam and soup are live. The whole background SVG rasterizes once per image load in the browser.
+
+Next practical step: review the actual scene on desktop and a physical phone, tune scale and touch targets, then replace the most visible procedural props with production-quality painted/rendered assets before expanding gameplay.
+
+All SVG artwork was created for this prototype. The existing First Service prototype in the parent directory is untouched.

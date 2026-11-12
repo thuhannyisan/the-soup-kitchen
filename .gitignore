@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Generated builds
+dist/
+Kitchen-001.html
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Test and tool output
+coverage/
+*.log
+npm-debug.log*
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor-local files (shared VS Code configuration is committed)
+.idea/
+.vscode/*.code-workspace
+*.suo
+*.user
+*.swp
+*~
+
