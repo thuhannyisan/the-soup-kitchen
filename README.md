@@ -4,9 +4,9 @@ A small interactive kitchen with original isometric artwork, a large metal stock
 
 The repository is intentionally small and dependency-free. `main` is the stable branch; larger increments use short-lived feature branches. See [the development workflow](docs/development-workflow.md) before starting a new increment.
 
-## Play immediately
+## Build an offline copy
 
-Double-click **Kitchen-001.html**. This self-contained build includes all code and artwork and needs no internet or installation. If a browser restricts local files, use the server below.
+Run `npm run build`, then double-click **Kitchen-001.html**. This generated, self-contained build includes all code and artwork and needs no internet. If a browser restricts local files, use the server below. The file is intentionally ignored by Git, so each fresh clone builds its own copy.
 
 ## Run from source
 
