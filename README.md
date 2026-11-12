@@ -2,6 +2,8 @@
 
 A small interactive kitchen with original isometric artwork, a large metal stockpot, warm window light, wood counters, ceramic jars, five ingredients and an animated simmer.
 
+The repository is intentionally small and dependency-free. `main` is the stable branch; larger increments use short-lived feature branches. See [the development workflow](docs/development-workflow.md) before starting a new increment.
+
 ## Play immediately
 
 Double-click **Kitchen-001.html**. This self-contained build includes all code and artwork and needs no internet or installation. If a browser restricts local files, use the server below.
@@ -21,6 +23,15 @@ Open http://localhost:5173. Stop with Ctrl+C. `npm run dev` builds once; after e
 npm run build
 npm test
 ```
+
+## Open in VS Code
+
+1. In VS Code, choose **File → Open Folder…** and select the `kitchen-001` folder itself, not its parent folder.
+2. Open **Source Control** with `Ctrl+Shift+G`. VS Code should show the `main` branch automatically because `.git` lives in this folder.
+3. Choose **Terminal → Run Task** to run **Soup Kitchen: Run locally**, **Build**, or **Test**.
+4. Work only in source folders. `dist/` and `Kitchen-001.html` are generated and intentionally ignored by Git.
+
+No extension is required. VS Code's built-in Git support is sufficient.
 
 The build writes a modular static site in `dist/` and the single-file `Kitchen-001.html`. Node strips TypeScript syntax; **this is not a static type-check**. It may print Node's experimental type-stripping warning. Production deployment can serve `dist/` on any static host.
 
@@ -46,6 +57,20 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 | `create-art.mjs` | Reproducible source for all SVG artwork |
 | `build.mjs`, `server.mjs` | Dependency-free compilation/packaging and local static server |
 | `tests/` | State, renderer contract, mobile coordinate mapping and offline packaging checks |
+| `docs/` | Workflow notes and the archived First Service prototype |
+| `.vscode/` | Shared project tasks and safe editor defaults |
+
+Generated files belong in `dist/` and `Kitchen-001.html`; neither is committed. The ZIP in the parent folder is an external snapshot and is not part of this repository.
+
+## Git workflow at a glance
+
+- Commit directly to `main` for tiny, obvious, low-risk maintenance changes.
+- Create a short-lived branch for gameplay, art, architecture, experiments, multi-file work, or anything likely to need more than one commit.
+- Use names such as `feature/customer-requests`, `fix/mobile-drag`, or `art/kitchen-lighting`.
+- Test before every behavior-changing commit and build before merging a branch.
+- Push at the end of each useful session after reviewing the diff.
+
+Full commands and examples are in [docs/development-workflow.md](docs/development-workflow.md).
 
 ## Visual and technical decisions
 
@@ -64,4 +89,4 @@ The brief provisionally selected Phaser. Registry DNS failed in the available en
 
 Next practical step: review the actual scene on desktop and a physical phone, tune scale and touch targets, then replace the most visible procedural props with production-quality painted/rendered assets before expanding gameplay.
 
-All SVG artwork was created for this prototype. The existing First Service prototype in the parent directory is untouched.
+All SVG artwork was created for this prototype. A read-only copy of the earlier First Service prototype and its screenshots is preserved in [docs/prototypes/first-service](docs/prototypes/first-service/README.md); the originals in the parent directory remain untouched.
