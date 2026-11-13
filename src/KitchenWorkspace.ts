@@ -1,0 +1,71 @@
+import {KitchenState,ingredients} from './state.js';
+import {MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS} from './RestaurantLayout.js';
+
+export type Portion={source:string;items:string[];garnishes:string[];heat:number};
+export type Result={ok:boolean;message:string};
+const result=(ok:boolean,message:string):Result=>({ok,message});
+export const ingredientName=(id:string|null)=>ingredients.find(i=>i.id===id)?.name||'an ingredient';
+
+/** Prototype supplies and portions are unlimited; each serving is an independent snapshot. */
+export class KitchenWorkspace {
+  pots=MAIN_POTS.map(p=>({id:p.id,label:p.label,state:new KitchenState()}));
+  stations=FINISHING_STATIONS.map(s=>({id:s.id,portion:null as Portion|null}));
+  buffer=BUFFER_SLOTS.map((s,i)=>({id:s.id,ingredient:([ 'onion','carrot',null,'herbs' ][i]||null) as string|null}));
+  selectedPot=MAIN_POTS[0].id;
+  selectedStation=FINISHING_STATIONS[0].id;
+  selectedIngredient:string|null=null;
+  openStorage:'pantry'|'fridge'|null=null;
+  completed:{number:number;station:string;portion:Portion}[]=[];
+  servedCount=0;
+  get activePot(){return this.pots.find(p=>p.id===this.selectedPot)!}
+  get activeStation(){return this.stations.find(s=>s.id===this.selectedStation)!}
+  selectIngredient(id:string){
+    if(!ingredients.some(i=>i.id===id))return result(false,'That ingredient is unavailable.');
+    this.selectedIngredient=id;return result(true,`${ingredientName(id)} selected. Add to a pot, stock a bin, or finish a bowl.`);
+  }
+  selectPot(id:string){
+    const p=this.pots.find(p=>p.id===id);if(!p)return result(false,'Choose a cooking pot.');
+    this.selectedPot=id;return result(true,`${p.label} selected. Heat, stir and empty affect only this pot.`);
+  }
+  selectStation(id:string){
+    if(!this.stations.some(s=>s.id===id))return result(false,'Choose a finishing station.');
+    this.selectedStation=id;return result(true,`Bowl ${id} selected. ${this.activeStation.portion?'Add a finish or complete this serving.':'Ladle from the selected cooking pot.'}`);
+  }
+  storage(kind:'pantry'|'fridge'){this.openStorage=kind;return result(true,`${kind==='pantry'?'Pantry':'Refrigerator'} open. Tap an ingredient or drag it to either pot.`)}
+  stock(slotId:string,replace=false){
+    const slot=this.buffer.find(s=>s.id===slotId),id=this.selectedIngredient;
+    if(!slot||!id||!ingredients.some(i=>i.id===id))return result(false,'Select an ingredient from storage first.');
+    if(slot.ingredient&&slot.ingredient!==id&&!replace)return result(false,'This bin is occupied. Use Replace explicitly, or clear it first.');
+    slot.ingredient=id;return result(true,`Bin ${slotId} stocked with ${ingredientName(id)}. Unlimited prototype refills.`);
+  }
+  clearSlot(slotId:string){const s=this.buffer.find(s=>s.id===slotId);if(!s)return result(false,'Unknown bin.');s.ingredient=null;return result(true,`Bin ${slotId} cleared.`)}
+  useSlot(slotId:string){const s=this.buffer.find(s=>s.id===slotId);return s?.ingredient?this.selectIngredient(s.ingredient):result(false,'This bin is empty. Choose an ingredient in storage, then Stock this bin.')}
+  addToPot(potId=this.selectedPot){
+    const pot=this.pots.find(p=>p.id===potId),id=this.selectedIngredient;
+    if(!pot||!id||!ingredients.some(i=>i.id===id))return result(false,'Choose a pot and an available ingredient first.');
+    pot.state.select(id);if(!pot.state.add())return result(false,`${pot.label} is full (24 additions). Empty it to experiment again.`);
+    this.selectedPot=potId;return result(true,`${ingredientName(id)} added to ${pot.label}.`);
+  }
+  ladle(){
+    const p=this.activePot,s=this.activeStation;
+    if(!p||!s)return result(false,'Select a pot and a finishing bowl.');
+    if(s.portion)return result(false,'This bowl is already filled. Complete it or clear it first.');
+    if(!p.state.items.length)return result(false,`${p.label} needs at least one ingredient before ladling.`);
+    s.portion={source:p.label,items:[...p.state.items],garnishes:[],heat:p.state.heat};
+    return result(true,`${p.label} ladled into bowl ${s.id}. The bowl keeps its own soup snapshot.`);
+  }
+  garnish(){
+    const s=this.activeStation,id=this.selectedIngredient;
+    if(!s?.portion)return result(false,'Ladle soup into this bowl before finishing.');
+    if(!id||!ingredients.some(i=>i.id===id))return result(false,'Select a finishing ingredient from storage or a bin.');
+    if(s.portion.garnishes.length>=8)return result(false,'This bowl already has eight finishing additions.');
+    s.portion.garnishes.push(id);return result(true,`${ingredientName(id)} finishes bowl ${s.id}.`);
+  }
+  serve(){
+    const s=this.activeStation;if(!s?.portion)return result(false,'An empty bowl cannot be served. Ladle soup first.');
+    const portion={...s.portion,items:[...s.portion.items],garnishes:[...s.portion.garnishes]};
+    this.completed.unshift({number:++this.servedCount,station:s.id,portion});this.completed=this.completed.slice(0,8);s.portion=null;
+    return result(true,`Serving ${this.servedCount} completed at bowl ${s.id}. Bowl available again; recorded locally, no customer system.`);
+  }
+  clearStation(){this.activeStation.portion=null;return result(true,`Bowl ${this.selectedStation} cleared and available.`)}
+}

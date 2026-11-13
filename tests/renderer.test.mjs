@@ -2,9 +2,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import vm from 'node:vm';
-import {KitchenState} from '../src/state.js';
-import {pantrySpots} from '../dist/src/geometry.js';
+import {KitchenWorkspace} from '../dist/src/KitchenWorkspace.js';
+import {BUFFER_SLOTS,MAIN_POTS} from '../dist/src/RestaurantLayout.js';
+const binContents=BUFFER_SLOTS.map((s,i)=>({id:['onion','carrot',null,'herbs'][i],...s.position}));
 import {COOKING_POSITION} from '../dist/src/RestaurantLayout.js';
+import {STORAGE_UNITS,FINISHING_STATIONS} from '../dist/src/RestaurantLayout.js';
 
 async function makeScene(width=1200,height=690){
   const calls=[],listeners={},events=[];
@@ -22,10 +24,12 @@ async function makeScene(width=1200,height=690){
   globalThis.Image=class{set src(v){this.url=v;queueMicrotask(()=>this.onload())}};
   globalThis.devicePixelRatio=2;globalThis.requestAnimationFrame=()=>0;
   const {KitchenScene}=await import('../dist/src/KitchenScene.js');
-  const state=new KitchenState(),scene=new KitchenScene(state,event=>events.push(event));
+  const workspace=new KitchenWorkspace(),scene=new KitchenScene(workspace,event=>events.push(event));
+  const state=workspace.activePot.state;
+  const select=state.select.bind(state);state.select=id=>{select(id);workspace.selectIngredient(id)};
   await new Promise(resolve=>setImmediate(resolve));
   const point=(x,y,pointerId=1)=>({clientX:17+scene.offsetX+x*scene.zoom,clientY:23+scene.offsetY+y*scene.zoom,pointerId,pointerType:'touch',button:0});
-  const food=(id,pid=1)=>{const p=pantrySpots.find(p=>p.id===id);return point(p.x,p.y,pid)};
+  const food=(id,pid=1)=>{const p=binContents.find(p=>p.id===id);return point(p.x,p.y,pid)};
   const pot=(pid=1)=>point(COOKING_POSITION.x,COOKING_POSITION.y,pid);
   return {scene,state,canvas,host,listeners,calls,events,point,food,pot};
 }
@@ -38,7 +42,7 @@ test('renderer loads local assets, maps nonzero canvas offsets and high-DPI mobi
     host.clientWidth=width;host.clientHeight=width<700?width*1.12:width*690/1200;scene.fit();
     p=pot();assert.ok(scene.isPot(p.clientX,p.clientY),`pot at ${width}px`);
     assert.equal(canvas.width,width*2);
-    for(const {x,y} of [pantrySpots[0],pantrySpots[4],COOKING_POSITION]){
+    for(const {x,y} of [binContents[0],binContents[3],COOKING_POSITION]){
       const screen=point(x,y);const world=scene.worldPoint(screen.clientX,screen.clientY);
       assert.ok(Math.abs(world.x-x)<1e-8);assert.ok(Math.abs(world.y-y)<1e-8);
       assert.ok(screen.clientX>=17&&screen.clientX<=17+width,'interactive props fit mobile camera');
@@ -46,9 +50,9 @@ test('renderer loads local assets, maps nonzero canvas offsets and high-DPI mobi
   }
 });
 
-test('counter drag creates exactly one addition, from the release point, with a splash on impact',async()=>{
+test('prep-bin drag creates exactly one addition, from the release point, with a splash on impact',async()=>{
   const {scene,state,listeners,food,pot}=await makeScene(360,403);
-  listeners.pointerdown(food('onion'));assert.equal(state.selected,'onion');
+  listeners.pointerdown(food('onion'));assert.equal(scene.workspace.selectedIngredient,'onion');
   listeners.pointermove(pot());assert.equal(scene.dropTarget,true);
   listeners.pointerup(pot());assert.deepEqual(state.items,['onion']);assert.equal(scene.drops.length,1);
   assert.equal(scene.held,null);assert.equal(scene.dropTarget,false);
@@ -60,7 +64,7 @@ test('counter drag creates exactly one addition, from the release point, with a 
 
 test('tap selects, off-target release and cancellation do not cook, secondary pointer is ignored',async()=>{
   const {scene,state,listeners,point,food,pot}=await makeScene();
-  listeners.pointerdown(food('carrot'));listeners.pointerup(food('carrot'));assert.equal(state.selected,'carrot');assert.equal(state.items.length,0);
+  listeners.pointerdown(food('carrot'));listeners.pointerup(food('carrot'));assert.equal(scene.workspace.selectedIngredient,'carrot');assert.equal(state.items.length,0);
   listeners.pointerdown(food('carrot'));listeners.pointermove(point(200,500));listeners.pointerup(point(200,500));assert.equal(state.items.length,0);
   listeners.pointerdown(food('carrot'));listeners.pointermove(pot());listeners.pointercancel();listeners.pointerup(pot());assert.equal(state.items.length,0);
   listeners.pointerdown(food('carrot',1));listeners.pointerdown(pot(2));listeners.pointerup(pot(2));assert.equal(state.items.length,0);
@@ -76,14 +80,14 @@ test('reset in mid-flight clears all effects and restores the fresh broth',async
 test('floor pans and pinch zoom never cook, and kitchen drops work after moving the camera',async()=>{
   const {scene,state,listeners,point,food,pot}=await makeScene(360,486);
   const before=scene.offsetX;
-  const down=point(700,550);listeners.pointerdown(down);
+  const down=point(1300,900);listeners.pointerdown(down);
   listeners.pointermove({...down,clientX:down.clientX+35,clientY:down.clientY-10});
   listeners.pointerup({...down,clientX:down.clientX+35,clientY:down.clientY-10});
   assert.notEqual(scene.offsetX,before);assert.equal(state.items.length,0);
   const zoom=scene.zoom;
-  listeners.pointerdown(point(700,550,1));listeners.pointerdown(point(780,550,2));
-  listeners.pointermove(point(830,550,2));assert.ok(scene.zoom>zoom);
-  listeners.pointerup(point(830,550,2));listeners.pointerup(point(700,550,1));
+  listeners.pointerdown(point(1300,900,1));listeners.pointerdown(point(1380,900,2));
+  listeners.pointermove(point(1430,900,2));assert.ok(scene.zoom>zoom);
+  listeners.pointerup(point(1430,900,2));listeners.pointerup(point(1300,900,1));
   assert.equal(scene.pointers.size,0);assert.equal(state.items.length,0);
   scene.camera.kitchen(true);scene.camera.zoomAt(1.2,{x:180,y:243},true);scene.camera.pan(10,-10);
   listeners.pointerdown(food('carrot'));listeners.pointermove(pot());listeners.pointerup(pot());
@@ -97,4 +101,26 @@ test('standalone build parses and embeds every asset without unresolved imports'
   assert.equal(/(?:src|href)="https?:/.test(html),false);assert.equal(/^import /m.test(script),false);
   assert.equal(script.includes('`assets/'),false);assert.equal(script.includes('src="assets/'),false);
   assert.equal((await readdir('dist/assets')).length,7);
+});
+
+test('drops, heat, stirring and reset remain independent on both burners',async()=>{
+  const {scene,listeners,point,food,pot}=await makeScene(390,527);
+  const w=scene.workspace,other=MAIN_POTS[1].position;
+  listeners.pointerdown(food('onion'));listeners.pointermove(pot());listeners.pointerup(pot());
+  listeners.pointerdown(food('carrot'));listeners.pointermove(point(other.x,other.y));listeners.pointerup(point(other.x,other.y));
+  assert.deepEqual(w.pots[0].state.items,['onion']);assert.deepEqual(w.pots[1].state.items,['carrot']);
+  assert.equal(w.selectedPot,'b');scene.stir();assert.equal(scene.effects.get('a').stirUntil,0);
+  w.pots[0].state.heat=0;w.pots[1].state.heat=3;scene.frame(600);
+  assert.equal(scene.effects.get('a').particles[0].id,'onion');assert.equal(scene.effects.get('b').particles[0].id,'carrot');
+  assert.ok(scene.effects.get('b').simmer.temperature>scene.effects.get('a').simmer.temperature);
+  w.activePot.state.reset();scene.reset();scene.frame(1200);
+  assert.equal(scene.effects.get('b').particles.length,0);assert.equal(scene.effects.get('a').particles.length,1);
+});
+test('physical storage and bowls select without panning or adding ingredients',async()=>{
+  const {scene,listeners,point}=await makeScene();const w=scene.workspace;
+  const offset=scene.offsetX;
+  for(const unit of STORAGE_UNITS){const p=point(unit.position.x,unit.position.y);listeners.pointerdown(p);listeners.pointerup(p);assert.equal(w.openStorage,unit.id)}
+  const s=FINISHING_STATIONS[4],p=point(s.position.x,s.position.y);listeners.pointerdown(p);listeners.pointerup(p);
+  assert.equal(w.selectedStation,'5');assert.equal(scene.offsetX,offset);assert.equal(w.activePot.state.items.length,0);
+  scene.externalDrag=true;listeners.pointerdown(point(1300,900));assert.equal(scene.gesture.active,null);
 });

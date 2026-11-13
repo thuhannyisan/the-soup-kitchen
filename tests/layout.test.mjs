@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ROOM,props,seats,anchors,isWalkable,footprint,COOKING_POSITION,worldToCooking,cookingToWorld} from '../dist/src/RestaurantLayout.js';
+import {ROOM,props,seats,anchors,isWalkable,footprint,COOKING_POSITION,worldToCooking,cookingToWorld,MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS} from '../dist/src/RestaurantLayout.js';
 import {planToWorld,worldToPlan} from '../dist/src/IsoGeometry.js';
 
 test('floor plan contains the requested seating groups and 36 planned places',()=>{
@@ -27,7 +27,7 @@ test('entrance reaches every seat approach and kitchen workstation with clearanc
   const sx=Math.floor(anchors.entrance.x/step),sy=Math.floor(anchors.entrance.y/step),start=sy*cols+sx;
   assert.ok(open[start]);const seen=new Set([start]),queue=[start];
   for(let i=0;i<queue.length;i++){const v=queue[i],x=v%cols,y=Math.floor(v/cols);for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,n=ny*cols+nx;if(nx>=0&&nx<cols&&ny>=0&&ny<rows&&open[n]&&!seen.has(n)){seen.add(n);queue.push(n)}}}
-  for(const [id,p]of [...Object.entries(anchors),...seats.map(s=>[s.id,s.approach])]){
+  for(const [id,p]of [...Object.entries(anchors),...seats.map(s=>[s.id,s.approach]),...FINISHING_STATIONS.map(s=>["bowl "+s.id,s.approach]),...BUFFER_SLOTS.map(s=>["bin "+s.id,s.approach])]){
     assert.ok(isWalkable(p),`blocked approach ${id}: ${JSON.stringify(p)}`);
     const x=Math.floor(p.x/step),y=Math.floor(p.y/step);
     assert.ok([-1,0,1].some(dy=>[-1,0,1].some(dx=>seen.has((y+dy)*cols+x+dx))),`unreachable ${id}`);

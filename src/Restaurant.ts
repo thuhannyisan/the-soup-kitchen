@@ -54,6 +54,7 @@ export class Restaurant {
     // A simple open door leaf, deliberately not a closed-door collision obstacle.
     this.box(c,{x:11.95,y:.8,width:.15,depth:1.6},121,'#a39571','#758465');
     this.label(c,'ENTRANCE',13,1.3);
+    this.label(c,'KITCHEN ACCESS',11.5,4.7);
     for(const p of [...props].sort((a,b)=>planToWorld({x:a.x+a.width/2,y:a.y+a.depth/2}).y-planToWorld({x:b.x+b.width/2,y:b.y+b.depth/2}).y))this.drawProp(c,p);
     this.line(c,{x:0,y:14},{x:26,y:14},4,'#b3a781',6);this.line(c,{x:26,y:0},{x:26,y:14},4,'#b3a781',6);
     this.label(c,'DINING',12.8,13.75);
@@ -79,7 +80,7 @@ export class Restaurant {
     }
     if(p.kind==='hood'){this.box(c,r,p.height,'#9ca28a','#657460',p.height-25);return}
     this.box(c,r,p.height,p.kind==='fridge'?'#9ba795':p.kind==='counter'?'#b09c73':p.kind==='heater'?'#5e6d60':'#a9afa0',p.kind==='counter'?'#69785a':'#657561');
-    if(p.kind==='range')for(const dx of [-.95,0,.95]){
+    if(p.kind==='range')for(const dx of [-1.15,1.15]){
       const q=planToWorld({x:p.x+dx,y:p.y},p.height+1);c.fillStyle='#2e4335';c.beginPath();c.ellipse(q.x,q.y,22,10,0,0,Math.PI*2);c.fill();
     }
     if(p.kind==='sink')this.rect(c,{...r,width:r.width*.7,depth:r.depth*.75},p.height+1,'#4c675a','#d1d5b8');
