@@ -1,9 +1,12 @@
 import {KitchenState, ingredients} from './state.js';
-import {POT, pantrySpots, cameraFor, pointInPot, pantryAt, PointerGesture} from './geometry.js';
+import {POT, pantrySpots, pointInPot, pantryAt, PointerGesture} from './geometry.js';
 import {Simmer} from './Simmer.js';
 import {assetUrl} from './assets.js';
+import {WorldCamera} from './WorldCamera.js';
+import {Restaurant, WORLD_BOUNDS, WORLD_SIZE} from './Restaurant.js';
+import type {WorldPoint} from './worldTypes.js';
 
-type Point = {x:number;y:number};
+type Point = WorldPoint;
 type KitchenEvent = {kind:string;id?:string};
 type Drop = {id:string;start:number;from:Point;to:Point;revision:number};
 type Morsel = {id:string;angle:number;r:number;phase:number};
@@ -18,6 +21,10 @@ export class KitchenScene {
   images = new Map<string,HTMLImageElement>();
   simmer = new Simmer();
   gesture = new PointerGesture();
+  camera = new WorldCamera(WORLD_BOUNDS);
+  restaurant = new Restaurant();
+  pointers = new Map<number,Point>();
+  pinch:{distance:number;mid:Point}|null=null;
   particles:Morsel[] = [];
   drops:Drop[] = [];
   splashes:Splash[] = [];
@@ -25,7 +32,9 @@ export class KitchenScene {
   dropTarget = false;
   hoverId:string|null = null;
   ready = false;
-  zoom = 1; offsetX = 0; offsetY = 0;
+  get zoom(){return this.camera.zoom}
+  get offsetX(){return this.camera.offsetX}
+  get offsetY(){return this.camera.offsetY}
   width = 0; height = 0; dpr = 1;
   time = 0; last = 0; stirUntil = 0;
   reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,7 +44,8 @@ export class KitchenScene {
     this.changed = changed;
     this.canvas = document.createElement('canvas');
     this.canvas.setAttribute('role','img');
-    this.canvas.setAttribute('aria-label','Living kitchen. Pick ingredients from the prep counter and drop them in the pot. Equivalent ingredient and cooking buttons follow.');
+    this.canvas.setAttribute('aria-label','One continuous restaurant. Drag empty floor to pan; scroll or pinch to zoom. Pick ingredients from the kitchen counter and drop them in the pot. Equivalent camera and cooking buttons follow.');
+    this.canvas.tabIndex=0;
     this.ctx = this.canvas.getContext('2d')!;
     document.getElementById('game')!.append(this.canvas);
     this.bindInput();
@@ -69,23 +79,39 @@ export class KitchenScene {
     this.canvas.height = Math.round(this.height*this.dpr);
     this.canvas.style.width = `${this.width}px`;
     this.canvas.style.height = `${this.height}px`;
-    Object.assign(this,cameraFor(this.width,this.height));
+    this.camera.resize(this.width,this.height);
   }
 
   worldPoint(x:number,y:number):Point {
     const rect = this.canvas.getBoundingClientRect();
-    return {x:(x-rect.left-this.offsetX)/this.zoom,y:(y-rect.top-this.offsetY)/this.zoom};
+    return this.camera.screenToWorld({x:x-rect.left,y:y-rect.top});
   }
 
   isPot(x:number,y:number) {return pointInPot(this.worldPoint(x,y))}
 
   bindInput() {
+    const screen=(ev:PointerEvent):Point=>{
+      const r=this.canvas.getBoundingClientRect();return {x:ev.clientX-r.left,y:ev.clientY-r.top};
+    };
+    const pinchInfo=()=>{
+      const [a,b]=[...this.pointers.values()];
+      return {distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),mid:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+    };
     this.canvas.addEventListener('pointerdown',ev=>{
       if (!this.ready || (ev.pointerType==='mouse' && ev.button!==0)) return;
+      if(this.pointers.size){
+        // A second finger can turn a floor pan into a pinch, but cannot steal food.
+        if(this.pointers.size===1 && this.gesture.active?.id==='pan' && ev.pointerType==='touch'){
+          this.pointers.set(ev.pointerId,screen(ev));this.gesture.cancel();this.pinch=pinchInfo();
+          this.canvas.setPointerCapture(ev.pointerId);
+        }
+        return;
+      }
+      this.camera.stop();this.pointers.set(ev.pointerId,screen(ev));
       const p = this.worldPoint(ev.clientX,ev.clientY);
       const spot = pantryAt(p,this.zoom);
-      const id = spot?.id || (pointInPot(p)?'pot':null);
-      if (!id || !this.gesture.begin(ev.pointerId,id,ev.clientX,ev.clientY)) return;
+      const id = spot?.id || (pointInPot(p)?'pot':'pan');
+      if (!this.gesture.begin(ev.pointerId,id,ev.clientX,ev.clientY)) return;
       this.canvas.setPointerCapture(ev.pointerId);
       if (spot) {
         this.state.select(spot.id);
@@ -94,16 +120,27 @@ export class KitchenScene {
       }
     });
     this.canvas.addEventListener('pointermove',ev=>{
+      const previous=this.pointers.get(ev.pointerId),current=screen(ev);
+      if(previous)this.pointers.set(ev.pointerId,current);
+      if(this.pinch && previous && this.pointers.size===2){
+        const next=pinchInfo();this.camera.zoomAt(next.distance/this.pinch.distance,this.pinch.mid,true);
+        this.camera.pan(next.mid.x-this.pinch.mid.x,next.mid.y-this.pinch.mid.y);this.pinch=next;
+        return;
+      }
       const p = this.worldPoint(ev.clientX,ev.clientY);
       this.hoverId = pantryAt(p,this.zoom)?.id || null;
-      this.canvas.style.cursor = this.gesture.active?'grabbing':this.hoverId?'grab':pointInPot(p)?'pointer':'default';
+      this.canvas.style.cursor = this.gesture.active?'grabbing':pointInPot(p)?'pointer':'grab';
       const a = this.gesture.move(ev.pointerId,ev.clientX,ev.clientY);
-      if (a?.id!=='pot' && a?.dragged) {
+      if(a?.id==='pan' && a.dragged && previous){this.camera.pan(current.x-previous.x,current.y-previous.y);return}
+      if (a && a.id!=='pot' && a.id!=='pan' && a.dragged) {
         this.held = {id:a.id,point:p};
         this.dropTarget = pointInPot(p);
       }
     });
     this.canvas.addEventListener('pointerup',ev=>{
+      if(!this.pointers.has(ev.pointerId))return;
+      this.pointers.delete(ev.pointerId);
+      if(this.pinch){this.cancelDrag();return}
       const a = this.gesture.finish(ev.pointerId);
       if (!a) return;
       const p = this.worldPoint(ev.clientX,ev.clientY);
@@ -111,19 +148,38 @@ export class KitchenScene {
       this.dropTarget = false;
       if (a.id==='pot') {
         if (!a.dragged && pointInPot(p)) this.addIngredient();
-      } else if (a.dragged) {
+      } else if (a.id!=='pan' && a.dragged) {
         if (pointInPot(p)) {this.state.select(a.id);this.addIngredient({x:p.x,y:p.y-45/this.zoom})}
         else this.changed({kind:'returned',id:a.id});
       }
       if (this.canvas.hasPointerCapture(ev.pointerId)) this.canvas.releasePointerCapture(ev.pointerId);
     });
-    for (const name of ['pointercancel','lostpointercapture']) {
-      this.canvas.addEventListener(name,()=>this.cancelDrag());
-    }
+    this.canvas.addEventListener('pointercancel',()=>this.cancelDrag());
+    this.canvas.addEventListener('lostpointercapture',ev=>{if(this.pointers.has(ev.pointerId))this.cancelDrag()});
     this.canvas.addEventListener('pointerleave',()=>{this.hoverId=null});
+    this.canvas.addEventListener('wheel',ev=>{
+      ev.preventDefault();if(this.gesture.active || this.pinch)return;
+      const r=this.canvas.getBoundingClientRect();
+      const delta=ev.deltaY*(ev.deltaMode===1?16:ev.deltaMode===2?this.height:1);
+      this.camera.zoomAt(Math.exp(-Math.max(-100,Math.min(100,delta))*.002),{x:ev.clientX-r.left,y:ev.clientY-r.top});
+    },{passive:false});
+    this.canvas.addEventListener('keydown',ev=>{
+      if(this.gesture.active || this.pinch)return;
+      const actions:Record<string,()=>void>={ArrowLeft:()=>this.camera.pan(60,0),ArrowRight:()=>this.camera.pan(-60,0),ArrowUp:()=>this.camera.pan(0,60),ArrowDown:()=>this.camera.pan(0,-60),'+':()=>this.zoomBy(1.2),'=':()=>this.zoomBy(1.2),'-':()=>this.zoomBy(1/1.2),'0':()=>this.camera.overview()};
+      if(actions[ev.key]){ev.preventDefault();actions[ev.key]()}
+    });
   }
 
-  cancelDrag() {this.gesture.cancel();this.held=null;this.dropTarget=false}
+  cancelDrag() {
+    const ids=[...this.pointers.keys()];this.pointers.clear();this.pinch=null;
+    this.gesture.cancel();this.held=null;this.dropTarget=false;
+    for(const id of ids)if(this.canvas.hasPointerCapture(id))this.canvas.releasePointerCapture(id);
+  }
+  zoomBy(factor:number){this.camera.zoomAt(factor,{x:this.width/2,y:this.height/2})}
+  ensureKitchen(){
+    const p=this.camera.worldToScreen(POT);
+    if(this.zoom<.4 || p.x<80 || p.x>this.width-80 || p.y<110 || p.y>this.height-110)this.camera.kitchen();
+  }
 
   addIngredient(from?:Point) {
     if (!this.ready) return false;
@@ -286,14 +342,18 @@ export class KitchenScene {
     this.time=time;
     const dt=Math.min(Math.max(time-this.last,0),50);this.last=time;
     this.simmer.update(dt/1000,this.state.heat,this.state.items);
+    this.camera.update(dt/1000,this.reducedMotion);
     const c=this.ctx;
     c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;
     c.fillStyle='#293127';c.fillRect(0,0,this.width,this.height);
     c.translate(this.offsetX,this.offsetY);c.scale(this.zoom,this.zoom);
-    c.drawImage(this.images.get('kitchen')!,0,0,1200,690);
+    c.drawImage(this.images.get('kitchen')!,0,0,WORLD_SIZE.width,WORLD_SIZE.height);
+    this.restaurant.draw(c);
     this.drawLighting(time);this.drawPantry();
     c.drawImage(this.images.get('pot')!,517,289.5,230,175);
     this.drawSoup(time,dt);this.drawDrops(time);this.drawAtmosphere(time);
+    const readout=document.getElementById('zoom-readout');
+    if(readout){const text=`${Math.round(this.zoom*100)}%`;if(readout.textContent!==text)readout.textContent=text}
     requestAnimationFrame(t=>this.frame(t));
   }
 }
