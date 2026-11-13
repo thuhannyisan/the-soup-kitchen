@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#191f1b">
-  <title>The Soup Kitchen · The Living Kitchen</title>
+  <title>The Soup Kitchen · One Little Restaurant</title>
 </head>
 <body>
 <main>
@@ -13,8 +13,12 @@
     <button id="reset">Start fresh <span aria-hidden="true">↺</span></button>
   </header>
   <section class="stage" aria-label="The living kitchen">
-    <div class="scene-heading"><span class="eyebrow">THE LIVING KITCHEN / 002</span><h2>A little heat. A little life.</h2><p>Pick something from the counter. See where it takes you.</p></div>
+    <div class="scene-heading"><span class="eyebrow">SPRINT 002 / THE RESTAURANT</span><h2>One little place. Room for everyone.</h2><p>Drag the empty floor to look around. Scroll or pinch to zoom.</p></div>
     <div id="game"></div>
+    <div class="camera-tools" role="group" aria-label="Restaurant camera controls">
+      <button id="view-all">Whole restaurant</button><button id="view-kitchen">Kitchen</button>
+      <div class="zoom-tools"><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-readout" aria-label="Camera zoom">100%</output><button id="zoom-in" aria-label="Zoom in">+</button></div>
+    </div>
     <div class="scene-footer"><span><i></i> <span id="heat-indicator" data-heat="1">A gentle simmer</span></span><span>PICK UP · DROP IN · SLOW DOWN</span></div>
   </section>
   <section class="workbench" aria-label="Ingredients and cooking controls">
@@ -24,7 +28,7 @@
       <p id="status" role="status" aria-live="polite">Warming up the kitchen…</p>
     </div>
   </section>
-  <footer><span>NO RECIPES. JUST CURIOSITY.</span><span>Sprint 002 <b>·</b> An afternoon in the kitchen</span></footer>
+  <footer><span>NO RECIPES. JUST CURIOSITY.</span><span>Sprint 002 continuation <b>·</b> The restaurant floor</span></footer>
 </main>
 <script type="module" src="/src/main.ts"></script>
 </body>

@@ -48,7 +48,7 @@ for (const item of ingredients) {
   b.innerHTML=`<img src="${assetUrl(item.id)}" alt="" draggable="false"><strong>${item.name}</strong><small>${item.note}</small>`;
   // Native click also handles keyboard and assistive input. It only selects.
   b.addEventListener('click',()=>{
-    state.select(item.id);message=`${item.name} selected. Tap the pot or Add to pot.`;render();
+    state.select(item.id);scene.ensureKitchen();message=`${item.name} selected. Tap the pot or Add to pot.`;render();
   });
   b.addEventListener('pointerdown',ev=>{
     if (!scene.ready || (ev.pointerType==='mouse' && ev.button!==0)) return;
@@ -88,7 +88,13 @@ $('heat').addEventListener('click',()=>{
   render();
 });
 $('stir').addEventListener('click',()=>scene.stir());
-$('add').addEventListener('click',()=>scene.addIngredient());
+$('add').addEventListener('click',()=>{scene.ensureKitchen();scene.addIngredient()});
+for(const [id,action] of Object.entries({
+  'view-all':()=>scene.camera.overview(),
+  'view-kitchen':()=>scene.camera.kitchen(),
+  'zoom-in':()=>scene.zoomBy(1.25),
+  'zoom-out':()=>scene.zoomBy(1/1.25)
+}))$(id).addEventListener('click',()=>{cancelTrayDrag();scene.cancelDrag();action()});
 $('reset').addEventListener('click',()=>{
   cancelTrayDrag();state.reset();scene.reset();
   message='A fresh pot of broth. Make yourself at home.';render();
