@@ -1,90 +1,100 @@
-import type {RestaurantProp, WorldBounds, WorldPoint} from './worldTypes.js';
+import {planToWorld} from './IsoGeometry.js';
+import {ROOM,props,windows,zones,seats,anchors,footprint,aisle,WORLD_SIZE} from './RestaurantLayout.js';
+import type {PlanProp,PlanRect} from './RestaurantLayout.js';
+export {WORLD_BOUNDS,WORLD_SIZE,restaurantLayout} from './RestaurantLayout.js';
 
-export const WORLD_BOUNDS:WorldBounds={x:110,y:0,width:1450,height:940};
-export const WORLD_SIZE={width:1660,height:1020};
-
-// Shared world positions. These are layout anchors, not an implemented navigation system.
-export const restaurantLayout={
-  entrance:{x:1430,y:608},
-  pickup:{x:917,y:555},
-  kitchenPassage:{x:784,y:610},
-  aisle:[{x:1430,y:608},{x:1340,y:655},{x:1130,y:620},{x:900,y:660},{x:784,y:610}] as WorldPoint[],
-  floor:[{x:150,y:339},{x:630,y:174},{x:1510,y:650},{x:1030,y:887}] as WorldPoint[],
-  props:[
-    {id:'pickup-counter',kind:'counter',x:904,y:568},
-    {id:'window-bench',kind:'bench',x:1285,y:565},
-    {id:'bench-plant',kind:'plant',x:1185,y:506},
-    {id:'table-one-back',kind:'chair',x:963,y:645,facing:1},
-    {id:'table-one',kind:'table',x:1024,y:687},
-    {id:'table-one-front',kind:'chair',x:1085,y:731,facing:-1},
-    {id:'table-two-back',kind:'chair',x:1144,y:666,facing:1},
-    {id:'table-two',kind:'table',x:1205,y:708},
-    {id:'table-two-front',kind:'chair',x:1266,y:752,facing:-1}
-  ] as RestaurantProp[]
-};
-
-/** Provisional dining props: same world units and material palette as the kitchen. */
+/** Simple placeholders rendered from the same plan-space footprints used by navigation checks. */
 export class Restaurant {
-  polygon(c:CanvasRenderingContext2D,points:number[][],fill:string,stroke?:string){
-    c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
-    c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=1.5;c.stroke()}
+  cache:OffscreenCanvas|null=null;
+  polygon(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,points:{x:number;y:number}[],fill:string,stroke?:string){
+    c.beginPath();points.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.fillStyle=fill;c.fill();
+    if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.stroke()}
   }
-  line(c:CanvasRenderingContext2D,a:number[],b:number[],color:string,width=3){
-    c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();
+  rect(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,r:PlanRect,z:number,fill:string,stroke?:string){
+    const b=footprint(r);this.polygon(c,[{x:b.minX,y:b.minY},{x:b.maxX,y:b.minY},{x:b.maxX,y:b.maxY},{x:b.minX,y:b.maxY}].map(p=>planToWorld(p,z)),fill,stroke);
   }
-  ellipse(c:CanvasRenderingContext2D,x:number,y:number,rx:number,ry:number,color:string){
-    c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();
+  box(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,r:PlanRect,height:number,color:string,side='#65583f',base=0){
+    const b=footprint(r),a={x:b.minX,y:b.minY},d={x:b.maxX,y:b.minY},e={x:b.maxX,y:b.maxY},f={x:b.minX,y:b.maxY};
+    this.polygon(c,[planToWorld(d,base),planToWorld(e,base),planToWorld(e,height),planToWorld(d,height)],side,'#29372b');
+    this.polygon(c,[planToWorld(f,base),planToWorld(e,base),planToWorld(e,height),planToWorld(f,height)],side,'#29372b');
+    this.rect(c,r,height,color,'#c4b69455');
+  }
+  line(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,a:{x:number;y:number},b:{x:number;y:number},z:number,color:string,width=2){
+    const p=planToWorld(a,z),q=planToWorld(b,z);c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke();
+  }
+  label(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,text:string,x:number,y:number,z=0){
+    const p=planToWorld({x,y},z);c.fillStyle='#d8c8a5';c.font='12px Georgia';c.textAlign='center';c.fillText(text,p.x,p.y);c.textAlign='start';
   }
   draw(c:CanvasRenderingContext2D){
-    for(const prop of [...restaurantLayout.props].sort((a,b)=>a.y-b.y)){
-      c.save();c.translate(prop.x,prop.y);
-      if(prop.kind==='table')this.table(c);
-      if(prop.kind==='chair')this.chair(c,prop.facing||1);
-      if(prop.kind==='counter')this.counter(c);
-      if(prop.kind==='bench')this.bench(c);
-      if(prop.kind==='plant')this.plant(c);
-      c.restore();
+    if(typeof OffscreenCanvas!=='undefined'){
+      if(!this.cache){this.cache=new OffscreenCanvas(WORLD_SIZE.width,WORLD_SIZE.height);this.drawStatic(this.cache.getContext('2d')!)}
+      c.drawImage(this.cache,0,0);return;
     }
-    c.fillStyle='#d7c7a2';c.font='12px Georgia';
-    c.fillText('DINING',1090,867);c.fillText('ENTRANCE',1400,668);
+    this.drawStatic(c);
   }
-  table(c:CanvasRenderingContext2D){
-    this.ellipse(c,0,5,79,25,'#19291f44');
-    for(const [x,y] of [[-56,-1],[6,21],[57,-6],[-4,-30]])this.line(c,[x,y-38],[x,y+9],'#4c4030',6);
-    const top=[[-77,-47],[-9,-80],[77,-40],[9,-7]];
-    this.polygon(c,[[-77,-47],[9,-7],[9,0],[-77,-40]],'#735737');
-    this.polygon(c,[[9,-7],[77,-40],[77,-33],[9,0]],'#51452f');
-    this.polygon(c,top,'#a08355','#c0a477');
-    this.line(c,[-48,-48],[20,-17],'#c7a66b',1);
-    this.ellipse(c,-21,-49,13,6,'#d4cbb0');this.ellipse(c,26,-32,13,6,'#d4cbb0');
-    this.ellipse(c,2,-47,6,3,'#667857');
+  drawStatic(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D){
+    this.rect(c,{x:13,y:7,width:26,depth:14},0,'#777e63','#b4aa80');
+    this.rect(c,{x:5.5,y:2.8,width:11,depth:5.6},.1,'#636f5c');
+    for(let x=0;x<=26;x+=1)this.line(c,{x,y:0},{x,y:14},0,'#cad0a622',1);
+    for(let y=0;y<=14;y+=1)this.line(c,{x:0,y},{x:26,y},0,'#243d2a33',1);
+    // Full rear walls, low cutaway near walls. Entrance is a real gap in the north wall.
+    this.box(c,{x:5.9,y:-.15,width:11.8,depth:.3},ROOM.wallHeight,'#7f8b70','#465c4c');
+    this.box(c,{x:20.1,y:-.15,width:11.8,depth:.3},ROOM.wallHeight,'#7f8b70','#465c4c');
+    this.box(c,{x:-.15,y:7,width:.3,depth:14},ROOM.wallHeight,'#7f8b70','#50634e');
+    for(const w of windows){
+      const near=w.edge==='east'||w.edge==='south';
+      const a=w.edge==='north'?{x:w.at-w.span/2,y:0}:w.edge==='west'?{x:0,y:w.at-w.span/2}:w.edge==='south'?{x:w.at-w.span/2,y:14}:{x:26,y:w.at-w.span/2};
+      const b=w.edge==='north'||w.edge==='south'?{x:a.x+w.span,y:a.y}:{x:a.x,y:a.y+w.span};
+      this.polygon(c,[planToWorld(a,near?9:57),planToWorld(b,near?9:57),planToWorld(b,near?40:118),planToWorld(a,near?40:118)],'#a5b69b','#d7ceb0');
+      const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+      const p=planToWorld(mid,near?10:58),q=planToWorld(mid,near?39:117);c.strokeStyle='#66775b';c.lineWidth=3;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke();
+    }
+    this.rect(c,{x:13,y:.45,width:2.2,depth:.8},.3,'#b9b591');
+    for(const x of [11.8,14.2])this.box(c,{x,y:0,width:.16,depth:.3},150,'#afa37e','#697a5d');
+    // A simple open door leaf, deliberately not a closed-door collision obstacle.
+    this.box(c,{x:11.95,y:.8,width:.15,depth:1.6},121,'#a39571','#758465');
+    this.label(c,'ENTRANCE',13,1.3);
+    for(const p of [...props].sort((a,b)=>planToWorld({x:a.x+a.width/2,y:a.y+a.depth/2}).y-planToWorld({x:b.x+b.width/2,y:b.y+b.depth/2}).y))this.drawProp(c,p);
+    this.line(c,{x:0,y:14},{x:26,y:14},4,'#b3a781',6);this.line(c,{x:26,y:0},{x:26,y:14},4,'#b3a781',6);
+    this.label(c,'DINING',12.8,13.75);
   }
-  chair(c:CanvasRenderingContext2D,facing:number){
-    this.ellipse(c,0,6,27,11,'#17291d44');
-    for(const [x,y] of [[-21,-6],[3,6],[23,-3]])this.line(c,[x,y-25],[x,y+10],'#544730',4);
-    this.polygon(c,[[-27,-26],[-1,-39],[28,-25],[2,-12]],'#8e764f','#b09a6d');
-    const y=facing===1?-39:-12;
-    this.line(c,[-23,y],[-23,y-31],'#6f5a3c',4);this.line(c,[3,y+11],[3,y-20],'#6f5a3c',4);
-    this.line(c,[-23,y-28],[3,y-17],'#9f875a',7);
+  drawProp(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,p:PlanProp){
+    const r:PlanRect={x:p.x,y:p.y,width:p.width,depth:p.depth};
+    this.rect(c,{...r,width:r.width+.18,depth:r.depth+.18},1,'#21332635');
+    if(p.kind==='table'){
+      for(const dx of [-p.width*.36,p.width*.36])for(const dy of [-p.depth*.32,p.depth*.32])this.box(c,{x:p.x+dx,y:p.y+dy,width:.12,depth:.12},p.height,'#87704b','#4c4834');
+      this.box(c,r,p.height,'#b29460','#705c3d',p.height-6);
+      if(p.communal)this.rect(c,{...r,width:p.width-.5,depth:.25},p.height+.5,'#9ca782');
+      return;
+    }
+    if(p.kind==='chair'||p.kind==='stool'||p.kind==='bench'){
+      const seatHeight=p.kind==='bench'?29:p.kind==='stool'?39:28;
+      for(const dx of [-p.width*.32,p.width*.32])for(const dy of [-p.depth*.3,p.depth*.3])this.box(c,{x:p.x+dx,y:p.y+dy,width:.1,depth:.1},seatHeight,'#8d7952','#4b4935');
+      this.box(c,r,seatHeight,p.kind==='bench'?'#899477':'#a48c5d','#686a4d',seatHeight-5);
+      if(p.kind!=='stool'){
+        const horizontal=p.facing==='north'||p.facing==='south';
+        const back={x:p.x+(p.facing==='east'?-p.width/2:p.facing==='west'?p.width/2:0),y:p.y+(p.facing==='south'?-p.depth/2:p.facing==='north'?p.depth/2:0),width:horizontal?p.width:.12,depth:horizontal?.12:p.depth};
+        this.box(c,back,p.kind==='bench'?65:47,'#9fa482','#69775b',seatHeight);
+      }return;
+    }
+    if(p.kind==='hood'){this.box(c,r,p.height,'#9ca28a','#657460',p.height-25);return}
+    this.box(c,r,p.height,p.kind==='fridge'?'#9ba795':p.kind==='counter'?'#b09c73':p.kind==='heater'?'#5e6d60':'#a9afa0',p.kind==='counter'?'#69785a':'#657561');
+    if(p.kind==='range')for(const dx of [-.95,0,.95]){
+      const q=planToWorld({x:p.x+dx,y:p.y},p.height+1);c.fillStyle='#2e4335';c.beginPath();c.ellipse(q.x,q.y,22,10,0,0,Math.PI*2);c.fill();
+    }
+    if(p.kind==='sink')this.rect(c,{...r,width:r.width*.7,depth:r.depth*.75},p.height+1,'#4c675a','#d1d5b8');
+    if(p.kind==='fridge'){
+      const f=footprint(p);
+      const a=planToWorld({x:p.x,y:f.maxY},20),b=planToWorld({x:p.x,y:f.maxY},p.height-10);c.strokeStyle='#55695c';c.lineWidth=3;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();
+    }
+    if(p.kind==='heater')this.box(c,{x:p.x,y:p.y,width:.25,depth:.25},176,'#7b8879','#4c5f50',p.height);
+    if(p.label)this.label(c,p.label,p.x,p.y,p.height+3);
   }
-  counter(c:CanvasRenderingContext2D){
-    this.ellipse(c,0,5,115,27,'#17291d44');
-    this.polygon(c,[[-100,-15],[68,-96],[68,-27],[-100,54]],'#60694d');
-    this.polygon(c,[[68,-96],[110,-72],[110,-3],[68,-27]],'#414f3c');
-    this.polygon(c,[[-108,-19],[66,-103],[117,-76],[-57,9]],'#a98c5c','#c8b180');
-    this.line(c,[-92,-5],[60,-78],'#c5b68a',2);
-    this.ellipse(c,-16,-52,19,8,'#d6ccb0');this.ellipse(c,5,-62,19,8,'#d6ccb0');
-    c.fillStyle='#d3c7a5';c.font='12px Georgia';c.fillText('PICKUP',-56,9);
-  }
-  bench(c:CanvasRenderingContext2D){
-    this.line(c,[-62,-15],[-62,17],'#494834',6);this.line(c,[53,35],[53,58],'#494834',6);
-    this.polygon(c,[[-75,-30],[-50,-43],[80,21],[56,34]],'#a28a59','#bda476');
-    this.polygon(c,[[-75,-30],[56,34],[56,42],[-75,-22]],'#66553b');
-    this.polygon(c,[[-68,-29],[62,35],[62,3],[-68,-61]],'#748064','#a4ab84');
-  }
-  plant(c:CanvasRenderingContext2D){
-    this.polygon(c,[[-17,-20],[17,-20],[11,10],[-10,10]],'#956b4d');
-    this.ellipse(c,0,-20,17,6,'#48583a');
-    for(let i=0;i<5;i++){const x=Math.sin(i*2.5)*24;this.line(c,[0,-20],[x,-50-i%2*15],'#647c49',3);this.ellipse(c,x,-50-i%2*15,12,5,'#7c8e5e')}
+  drawGeometry(c:CanvasRenderingContext2D){
+    for(const z of zones)this.rect(c,{x:z.x+z.width/2,y:z.y+z.depth/2,width:z.width,depth:z.depth},1,'#8db69416','#d5d8a480');
+    for(const p of props.filter(p=>p.solid))this.rect(c,p,2,'#de8a602b','#edb07b');
+    c.strokeStyle='#b8dd8d';c.lineWidth=4;c.beginPath();aisle.forEach((p,i)=>{const q=planToWorld(p,3);i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y)});c.stroke();
+    for(const s of seats){const p=planToWorld(s.approach,3);c.fillStyle='#d2e6ab';c.beginPath();c.arc(p.x,p.y,4,0,Math.PI*2);c.fill()}
+    for(const [name,p] of Object.entries(anchors))this.label(c,name,p.x,p.y,7);
   }
 }
