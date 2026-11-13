@@ -1,6 +1,8 @@
-# The Soup Kitchen — Visual Prototype 001
+# The Soup Kitchen — Sprint 002 Restaurant Prototype
 
-A small interactive kitchen with original isometric artwork, a large metal stockpot, warm window light, wood counters, ceramic jars, five ingredients and an animated simmer.
+**Sprint 002 continuation — the supplied restaurant floor plan.** The continuous room now follows the reference: upper-left kitchen with an L-shaped serving boundary and four stools, upper-center entrance, three upper-right booths, a ten-seat communal table, and four lower four-seat tables. Thirty-six planned seating positions share one connected interior. Cooking, panning and zoom remain available.
+
+Work is isolated on `feature/sprint-002-floor-plan` for pull-request review. GitHub's `main` contains the previous restaurant expansion. See [floor-plan implementation notes](docs/sprint-002-floor-plan.md) for spatial decisions, changed files and verification. The generated offline filename remains `Kitchen-001.html` for compatibility.
 
 The repository is intentionally small and dependency-free. `main` is the stable branch; larger increments use short-lived feature branches. See [the development workflow](docs/development-workflow.md) before starting a new increment.
 
@@ -37,10 +39,14 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 
 ## Controls
 
+- Drag empty floor with a mouse or one finger to pan. Scroll or pinch with two fingers on empty floor to zoom. Ingredients take priority over camera gestures.
+- **Whole restaurant** fits the entire continuous world. **Kitchen** smoothly moves the same camera back to the cooking area. Neither action loads a scene or moves a player.
+- The **− / +** buttons provide accessible zoom controls. With the canvas focused, use arrow keys to pan, +/− to zoom and 0 for the overview.
+
 - Click/tap an ingredient, then click/tap the pot or **Add to pot**.
-- Alternatively drag an ingredient from the board into the pot.
-- **Heat** cycles Low → Medium → High → Off. Steam and bubbles respond immediately.
-- **Stir gently** creates a three-second swirl and moves the ingredients.
+- Alternatively drag an ingredient directly from the kitchen counter or from the ingredient buttons into the pot. A highlighted rim marks a valid drop. Dropping elsewhere returns it without adding anything.
+- **Heat** cycles Low → Medium → High → Off. Steam and bubbles build and settle over a few seconds.
+- **Stir gently** moves a visible wooden spoon and circulates the ingredients for about three seconds.
 - **Start fresh** empties the pot, cancels falling ingredients, and restores low heat.
 - Keyboard: Tab between ingredient and stove buttons; Enter/Space activates them. The Add to pot button is the keyboard equivalent of clicking the canvas.
 - Maximum 24 additions. Repeated ingredients are allowed. Nothing is scored or saved.
@@ -50,8 +56,16 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 | File | Responsibility |
 | --- | --- |
 | `src/KitchenScene.ts` | Canvas renderer, camera scaling, pot hit-testing, steam, falling ingredients and ripples |
+| `src/WorldCamera.ts` | Shared world/screen transform, bounded pan and zoom, overview and kitchen framing |
+| `src/Restaurant.ts` | Compact dining props, floor bounds, entrance/pickup/passage anchors |
+| `src/RestaurantLayout.ts` | Reference-based room, zones, furniture dimensions, seat approaches and collision geometry |
+| `src/IsoGeometry.ts` | Shared top-down plan to isometric world projection and its inverse |
+| `src/worldTypes.ts` | Small shared TypeScript types for points, bounds and restaurant props |
 | `src/main.ts` | DOM controls, pointer drag/tap handling, status announcements |
 | `src/state.js` | Independent cooking state and ingredient definitions |
+| `src/geometry.js` | Kitchen hit regions and single-pointer ingredient gesture ownership |
+| `src/Simmer.js` | Frame-rate-independent heat response and broth color blending |
+| `src/assets.js` | Asset lookup shared by modular and embedded offline builds |
 | `src/style.css` | Desktop and mobile presentation, visible keyboard focus |
 | `public/assets/` | Seven original SVG assets; no external artwork or fonts |
 | `create-art.mjs` | Reproducible source for all SVG artwork |
@@ -74,19 +88,21 @@ Full commands and examples are in [docs/development-workflow.md](docs/developmen
 
 ## Visual and technical decisions
 
-Fixed oblique composition with sage tilework, subdued warm wood, stone flooring and brushed metal. The room is baked into one textured SVG layer; the pot, soup, falling ingredients and steam are composited in explicit back-to-front order. There is no moving actor requiring per-frame world depth sorting. The mobile camera crops the room's outer edges while keeping the pot central. Controls stack below the scene.
+The supplied overhead plan is represented in a 26×14 planning coordinate system. One projection turns its floor, walls, windows, fixtures and furniture into the existing isometric view. Dimensions and solid footprints drive both rendering and clearance tests. The pot's established animation code is placed on the relocated range with one transform; ingredient positions come from the serving-counter layout. The room is cached once where OffscreenCanvas is available, while soup and interaction effects stay live. Desktop starts with the whole restaurant; narrow screens start near the kitchen. Cooking reset preserves the camera.
+
+TypeScript is introduced gradually: new camera, restaurant layout and shared types are typed modules; existing JavaScript cooking state and simmer logic are retained. The Node build strips types. A TypeScript compiler and static type-check are not installed in this dependency-free prototype.
 
 The brief provisionally selected Phaser. Registry DNS failed in the available environment, so this version uses Canvas 2D and TypeScript to guarantee a runnable, reproducible offline build. It proves composition and interaction, **not Phaser performance or integration**. Keeping state and DOM input separate permits a later Phaser scene adapter.
 
 ## Verification and limitations
 
 - Build passed on Node 24.19.0.
-- Three state tests passed: selection/addition, capacity/reset, heat cycle.
+- Twenty automated tests pass across camera transforms, seating counts, footprint overlaps, clearance connectivity, cooking, pointer gestures, heat and offline packaging. `npm test` rebuilds first.
 - Additional renderer and packaging tests cover asset loading, animation calls, reset, desktop/mobile hit coordinates, and standalone script syntax.
-- Actual desktop/mobile browser visual and interaction QA could not be completed: the browser could not connect to the local server and its security policy blocked file URLs. Mock renderer tests do not establish browser rendering quality, touch usability or frame rate.
-- No audio, chemistry, customers, persistence, accounts or cloud services. Tomato changes broth color as simple visual feedback, not a simulated flavor system.
+- Browser verified: full scene, counter-to-pot dragging, add/heat/stir/reset controls, pan/wheel zoom, presets and geometry overlay. Responsive widths 320/390 and landscape 844 were inspected with no horizontal overflow. A canvas resize bug was found and fixed. Physical touch/pinch and device performance remain untested.
+- No audio, chemistry, customers, persistence, accounts or cloud services. All five ingredients contribute to a blended broth color as simple visual feedback.
 - Artwork is restrained procedural illustration, not photorealistic 3D. Lighting is baked; steam and soup are live. The whole background SVG rasterizes once per image load in the browser.
 
-Next practical step: review the actual scene on desktop and a physical phone, tune scale and touch targets, then replace the most visible procedural props with production-quality painted/rendered assets before expanding gameplay.
+Next practical step: review the connected floor's proportions, the entrance-to-counter aisle and camera controls on desktop and a physical phone. This continuation ends at the spatial prototype; it does not start another sprint.
 
 All SVG artwork was created for this prototype. A read-only copy of the earlier First Service prototype and its screenshots is preserved in [docs/prototypes/first-service](docs/prototypes/first-service/README.md); the originals in the parent directory remain untouched.
