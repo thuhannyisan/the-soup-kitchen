@@ -1,8 +1,8 @@
 # The Soup Kitchen — Sprint 002 Restaurant Prototype
 
-**Sprint 002 continuation — the restaurant floor.** The kitchen and a compact dining room now share one continuous 2.5D world. Two tables, four chairs, a waiting bench, entrance and pickup counter establish the spatial layout. All existing ingredient, heat and stirring interactions remain available.
+**Sprint 002 continuation — the supplied restaurant floor plan.** The continuous room now follows the reference: upper-left kitchen with an L-shaped serving boundary and four stools, upper-center entrance, three upper-right booths, a ten-seat communal table, and four lower four-seat tables. Thirty-six planned seating positions share one connected interior. Cooking, panning and zoom remain available.
 
-Work is isolated on `feature/sprint-002-restaurant`. GitHub's `main` already contains the earlier Sprint 002 implementation. See [restaurant continuation notes](docs/sprint-002-restaurant.md) for layout, files changed, controls and verification limits. The generated offline filename remains `Kitchen-001.html` for compatibility.
+Work is isolated on `feature/sprint-002-floor-plan` for pull-request review. GitHub's `main` contains the previous restaurant expansion. See [floor-plan implementation notes](docs/sprint-002-floor-plan.md) for spatial decisions, changed files and verification. The generated offline filename remains `Kitchen-001.html` for compatibility.
 
 The repository is intentionally small and dependency-free. `main` is the stable branch; larger increments use short-lived feature branches. See [the development workflow](docs/development-workflow.md) before starting a new increment.
 
@@ -58,6 +58,8 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 | `src/KitchenScene.ts` | Canvas renderer, camera scaling, pot hit-testing, steam, falling ingredients and ripples |
 | `src/WorldCamera.ts` | Shared world/screen transform, bounded pan and zoom, overview and kitchen framing |
 | `src/Restaurant.ts` | Compact dining props, floor bounds, entrance/pickup/passage anchors |
+| `src/RestaurantLayout.ts` | Reference-based room, zones, furniture dimensions, seat approaches and collision geometry |
+| `src/IsoGeometry.ts` | Shared top-down plan to isometric world projection and its inverse |
 | `src/worldTypes.ts` | Small shared TypeScript types for points, bounds and restaurant props |
 | `src/main.ts` | DOM controls, pointer drag/tap handling, status announcements |
 | `src/state.js` | Independent cooking state and ingredient definitions |
@@ -86,7 +88,7 @@ Full commands and examples are in [docs/development-workflow.md](docs/developmen
 
 ## Visual and technical decisions
 
-One oblique world with sage tilework, wood, stone flooring and brushed metal. The background floor and outer wall continue directly into the dining room. Kitchen objects keep their existing world positions. Provisional dining furniture is drawn in world coordinates by a small separate module. Every render and hit test uses the same camera transform. Desktop starts with the whole restaurant; narrow screens start near the kitchen, with the full map one button away. Camera bounds prevent losing the room. Cooking reset does not reset the view.
+The supplied overhead plan is represented in a 26×14 planning coordinate system. One projection turns its floor, walls, windows, fixtures and furniture into the existing isometric view. Dimensions and solid footprints drive both rendering and clearance tests. The pot's established animation code is placed on the relocated range with one transform; ingredient positions come from the serving-counter layout. The room is cached once where OffscreenCanvas is available, while soup and interaction effects stay live. Desktop starts with the whole restaurant; narrow screens start near the kitchen. Cooking reset preserves the camera.
 
 TypeScript is introduced gradually: new camera, restaurant layout and shared types are typed modules; existing JavaScript cooking state and simmer logic are retained. The Node build strips types. A TypeScript compiler and static type-check are not installed in this dependency-free prototype.
 
@@ -95,9 +97,9 @@ The brief provisionally selected Phaser. Registry DNS failed in the available en
 ## Verification and limitations
 
 - Build passed on Node 24.19.0.
-- Sixteen automated tests pass across camera bounds/zoom, restaurant layout, state, renderer, pointer gestures, heat response and offline packaging. `npm test` rebuilds first to avoid stale generated test inputs.
+- Twenty automated tests pass across camera transforms, seating counts, footprint overlaps, clearance connectivity, cooking, pointer gestures, heat and offline packaging. `npm test` rebuilds first.
 - Additional renderer and packaging tests cover asset loading, animation calls, reset, desktop/mobile hit coordinates, and standalone script syntax.
-- Actual desktop/mobile browser visual and interaction QA could not be completed: the browser could not connect to the local server and its security policy blocked file URLs. Mock renderer tests do not establish browser rendering quality, touch usability or frame rate.
+- Browser verified: full scene, counter-to-pot dragging, add/heat/stir/reset controls, pan/wheel zoom, presets and geometry overlay. Responsive widths 320/390 and landscape 844 were inspected with no horizontal overflow. A canvas resize bug was found and fixed. Physical touch/pinch and device performance remain untested.
 - No audio, chemistry, customers, persistence, accounts or cloud services. All five ingredients contribute to a blended broth color as simple visual feedback.
 - Artwork is restrained procedural illustration, not photorealistic 3D. Lighting is baked; steam and soup are live. The whole background SVG rasterizes once per image load in the browser.
 
