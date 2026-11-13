@@ -11,3 +11,5 @@ main{max-width:1500px;margin:auto;padding:26px 5vw 18px}header{display:flex;just
 @media(min-width:761px){#game{aspect-ratio:1.55;max-height:800px}}
 @media(max-width:760px){#game{aspect-ratio:1/1.35;max-height:640px}.camera-tools{left:12px;right:12px;gap:5px}.camera-tools button{padding:8px;font-size:10px}.zoom-tools{gap:2px}.zoom-tools button{padding:2px;min-width:40px;font-size:19px}.zoom-tools output{min-width:28px}.scene-heading h2{font-size:21px;max-width:280px}.scene-heading p{max-width:270px}}
 @media(max-width:350px){.camera-tools button{font-size:9px;padding:7px}.zoom-tools button{min-width:36px}}
+.layout-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;color:#b9c1aa;font-size:11px}.layout-tools button{padding:9px 13px;min-height:44px;font-size:11px}.layout-tools button[aria-pressed=true]{background:#566746;border-color:#c6cf9b}@media(max-width:500px){.layout-tools{align-items:start;flex-direction:column;font-size:10px;gap:7px}.layout-tools button{min-height:44px}}
+#game{position:relative}#game>canvas{position:absolute;inset:0}.zoom-tools button{min-width:44px}

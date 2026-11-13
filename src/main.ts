@@ -95,6 +95,10 @@ for(const [id,action] of Object.entries({
   'zoom-in':()=>scene.zoomBy(1.25),
   'zoom-out':()=>scene.zoomBy(1/1.25)
 }))$(id).addEventListener('click',()=>{cancelTrayDrag();scene.cancelDrag();action()});
+$('show-geometry').addEventListener('click',()=>{
+  scene.showGeometry=!scene.showGeometry;
+  $('show-geometry').setAttribute('aria-pressed',String(scene.showGeometry));
+});
 $('reset').addEventListener('click',()=>{
   cancelTrayDrag();state.reset();scene.reset();
   message='A fresh pot of broth. Make yourself at home.';render();

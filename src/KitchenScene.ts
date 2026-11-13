@@ -3,7 +3,8 @@ import {POT, pantrySpots, pointInPot, pantryAt, PointerGesture} from './geometry
 import {Simmer} from './Simmer.js';
 import {assetUrl} from './assets.js';
 import {WorldCamera} from './WorldCamera.js';
-import {Restaurant, WORLD_BOUNDS, WORLD_SIZE} from './Restaurant.js';
+import {Restaurant, WORLD_BOUNDS} from './Restaurant.js';
+import {COOKING_TRANSFORM,COOKING_POSITION,worldToCooking} from './RestaurantLayout.js';
 import type {WorldPoint} from './worldTypes.js';
 
 type Point = WorldPoint;
@@ -32,6 +33,7 @@ export class KitchenScene {
   dropTarget = false;
   hoverId:string|null = null;
   ready = false;
+  showGeometry=false;
   get zoom(){return this.camera.zoom}
   get offsetX(){return this.camera.offsetX}
   get offsetY(){return this.camera.offsetY}
@@ -55,7 +57,7 @@ export class KitchenScene {
 
   async load() {
     try {
-      await Promise.all(['kitchen','pot',...ingredients.map(i=>i.id)].map(key=>new Promise<void>((resolve,reject)=>{
+      await Promise.all(['pot',...ingredients.map(i=>i.id)].map(key=>new Promise<void>((resolve,reject)=>{
         const img = new Image();
         img.onload = ()=>{this.images.set(key,img);resolve()};
         img.onerror = ()=>reject(new Error(`Could not load ${key}. Refresh to try again.`));
@@ -177,7 +179,7 @@ export class KitchenScene {
   }
   zoomBy(factor:number){this.camera.zoomAt(factor,{x:this.width/2,y:this.height/2})}
   ensureKitchen(){
-    const p=this.camera.worldToScreen(POT);
+    const p=this.camera.worldToScreen(COOKING_POSITION);
     if(this.zoom<.4 || p.x<80 || p.x>this.width-80 || p.y<110 || p.y>this.height-110)this.camera.kitchen();
   }
 
@@ -187,7 +189,7 @@ export class KitchenScene {
     const id = this.state.selected!;
     const spot = pantrySpots.find(s=>s.id===id)!;
     const n = this.state.items.length;
-    this.drops.push({id,start:this.time,from:from || {x:spot.x,y:spot.y-25},
+    this.drops.push({id,start:this.time,from:worldToCooking(from || {x:spot.x,y:spot.y-25}),
       to:{x:POT.x+Math.sin(n*2.4)*30,y:POT.y+Math.cos(n*2.4)*6},revision:this.state.revision});
     this.changed({kind:'added',id});
     return true;
@@ -331,6 +333,10 @@ export class KitchenScene {
     }
     c.globalAlpha=1;
     if (!this.reducedMotion) for (let i=0;i<9;i++) this.ellipse(270+((time*.007+i*83)%490),195+Math.sin(time*.0004+i)*70,1,1,'#f6dfa629');
+  }
+
+  drawHeldIngredient(){
+    const c=this.ctx;
     if (this.held && this.gesture.active?.dragged) {
       const {id,point}=this.held,size=Math.max(48,44/this.zoom),lift=28/this.zoom;
       this.ellipse(point.x,point.y+5,22,8,'#13231955');
@@ -347,11 +353,14 @@ export class KitchenScene {
     c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;
     c.fillStyle='#293127';c.fillRect(0,0,this.width,this.height);
     c.translate(this.offsetX,this.offsetY);c.scale(this.zoom,this.zoom);
-    c.drawImage(this.images.get('kitchen')!,0,0,WORLD_SIZE.width,WORLD_SIZE.height);
     this.restaurant.draw(c);
-    this.drawLighting(time);this.drawPantry();
+    if(this.showGeometry)this.restaurant.drawGeometry(c);
+    this.drawPantry();
+    c.save();c.translate(COOKING_TRANSFORM.x,COOKING_TRANSFORM.y);c.scale(COOKING_TRANSFORM.scale,COOKING_TRANSFORM.scale);
+    this.drawLighting(time);
     c.drawImage(this.images.get('pot')!,517,289.5,230,175);
     this.drawSoup(time,dt);this.drawDrops(time);this.drawAtmosphere(time);
+    c.restore();this.drawHeldIngredient();
     const readout=document.getElementById('zoom-readout');
     if(readout){const text=`${Math.round(this.zoom*100)}%`;if(readout.textContent!==text)readout.textContent=text}
     requestAnimationFrame(t=>this.frame(t));

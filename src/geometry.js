@@ -1,11 +1,9 @@
+import {ingredientPositions,worldToCooking} from './RestaurantLayout.js';
 export const POT = {x:632,y:339,rx:74,ry:24};
-export const pantrySpots = [
-  {id:'onion',x:325,y:376}, {id:'carrot',x:373,y:391},
-  {id:'mushroom',x:421,y:407}, {id:'tomato',x:469,y:423},
-  {id:'herbs',x:499,y:397}
-];
+export const pantrySpots = ingredientPositions;
 
 export function pointInPot(p){
+  p=worldToCooking(p);
   // The generous rim target is kept separate from the visible soup ellipse.
   return ((p.x-POT.x)/100)**2+((p.y-POT.y)/65)**2<1;
 }
