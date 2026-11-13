@@ -5,11 +5,6 @@ export const pantrySpots = [
   {id:'herbs',x:499,y:397}
 ];
 
-export function cameraFor(width,height){
-  const zoom=width<700?Math.min(width/680,height/570):Math.min(width/1200,height/690);
-  return {zoom,offsetX:width/2-(width<700?545:600)*zoom,offsetY:height/2-335*zoom};
-}
-
 export function pointInPot(p){
   // The generous rim target is kept separate from the visible soup ellipse.
   return ((p.x-POT.x)/100)**2+((p.y-POT.y)/65)**2<1;

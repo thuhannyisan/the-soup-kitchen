@@ -69,6 +69,23 @@ test('reset in mid-flight clears all effects and restores the fresh broth',async
   state.reset();scene.reset();scene.frame(800);assert.equal(scene.particles.length,0);assert.equal(scene.drops.length,0);assert.equal(scene.splashes.length,0);assert.equal(scene.held,null);assert.deepEqual(scene.simmer.color,[142,121,63]);
 });
 
+test('floor pans and pinch zoom never cook, and kitchen drops work after moving the camera',async()=>{
+  const {scene,state,listeners,point}=await makeScene(360,486);
+  const before=scene.offsetX;
+  const down=point(700,550);listeners.pointerdown(down);
+  listeners.pointermove({...down,clientX:down.clientX+35,clientY:down.clientY-10});
+  listeners.pointerup({...down,clientX:down.clientX+35,clientY:down.clientY-10});
+  assert.notEqual(scene.offsetX,before);assert.equal(state.items.length,0);
+  const zoom=scene.zoom;
+  listeners.pointerdown(point(700,550,1));listeners.pointerdown(point(780,550,2));
+  listeners.pointermove(point(830,550,2));assert.ok(scene.zoom>zoom);
+  listeners.pointerup(point(830,550,2));listeners.pointerup(point(700,550,1));
+  assert.equal(scene.pointers.size,0);assert.equal(state.items.length,0);
+  scene.camera.kitchen(true);scene.camera.zoomAt(1.2,{x:180,y:243},true);scene.camera.pan(10,-10);
+  listeners.pointerdown(point(373,391));listeners.pointermove(point(632,339));listeners.pointerup(point(632,339));
+  assert.deepEqual(state.items,['carrot']);
+});
+
 test('standalone build parses and embeds every asset without unresolved imports',async()=>{
   const html=await readFile('Kitchen-001.html','utf8');const script=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
   assert.doesNotThrow(()=>new vm.Script(script));
