@@ -32,11 +32,13 @@ function seat(id:string,tableId:string,x:number,y:number,facing:'north'|'south'|
 }
 
 // Upper-left work area. The L-shaped boundary has a deliberate 1.3-unit side opening.
-prop('fridge','fridge',2.45,1.65,1.75,2.3,132,'kitchen',{label:'COLD'});
-prop('wash','sink',.95,3.1,1.1,2.0,58,'kitchen');
-prop('range','range',6,1.7,3.1,1.65,64,'kitchen');
-prop('hood','hood',6,.65,3.3,.5,175,'kitchen',{solid:false});
-prop('back-prep','storage',9,1.7,2.3,1.7,62,'kitchen');
+prop('fridge','fridge',3.2,1.65,1.5,2.3,132,'kitchen',{label:'COLD'});
+prop('wash','sink',.9,4,1.1,1.4,58,'kitchen');
+prop('range','range',6.5,1.55,4.6,1.8,64,'kitchen');
+prop('hood','hood',6.5,.55,4.7,.45,175,'kitchen',{solid:false});
+prop('back-prep','storage',9.6,1.7,1.25,1.7,62,'kitchen',{label:'PREP'});
+prop('pantry','storage',.85,.95,1.35,1.4,112,'kitchen',{label:'PANTRY'});
+prop('buffer-rack','counter',6.7,3.65,4.1,.7,58,'kitchen');
 prop('counter-front','counter',5.25,5.6,10.5,1,62,'counter');
 prop('counter-return','counter',10.7,2.05,.6,4.1,92,'counter');
 for(const [i,x] of [3.6,5.2,6.8,8.4].entries())seat(`stool-${i+1}`,'counter-front',x,6.75,'north','stool');
@@ -64,18 +66,23 @@ export const windows=[
   ...[5.8,8.1,10.5].map(at=>({edge:'east',at,span:1.4})),
   ...[2.8,7,11.2,15.4,19.6,23.8].map(at=>({edge:'south',at,span:1.7}))
 ];
-export const anchors={entrance:{x:13,y:.9},pickup:{x:9.5,y:6.85},kitchenPassage:{x:11.15,y:4.7},rangeApproach:{x:6,y:3.2},prepApproach:{x:6,y:4.45},fridgeApproach:{x:2.45,y:3.4},washApproach:{x:2.3,y:3.3},storageApproach:{x:9,y:3.2}};
+export const anchors={entrance:{x:13,y:.9},pickup:{x:9.5,y:6.85},kitchenPassage:{x:11.15,y:4.7},rangeApproach:{x:6.3,y:2.88},prepApproach:{x:6,y:4.45},pantryApproach:{x:1,y:2.35},bufferApproach:{x:6.7,y:4.4},finishingApproach:{x:5.4,y:4.7},fridgeApproach:{x:3.2,y:3.4},washApproach:{x:2,y:4},storageApproach:{x:9.6,y:3.2}};
 export const aisle=[anchors.entrance,{x:12,y:4.7},{x:11.6,y:8.95},{x:2,y:9.1}];
 
-// Existing pot effects keep their local coordinates; one transform places them on the range.
-const rangeFloor=planToWorld({x:6,y:1.7});
-export const COOKING_POSITION={x:rangeFloor.x,y:rangeFloor.y-160};
-export const COOKING_SCALE=.8;
-export const COOKING_TRANSFORM={x:COOKING_POSITION.x-632*COOKING_SCALE,y:COOKING_POSITION.y-339*COOKING_SCALE,scale:COOKING_SCALE};
-export function cookingToWorld(p:WorldPoint):WorldPoint{return {x:COOKING_TRANSFORM.x+p.x*COOKING_SCALE,y:COOKING_TRANSFORM.y+p.y*COOKING_SCALE}}
-export function worldToCooking(p:WorldPoint):WorldPoint{return {x:(p.x-COOKING_TRANSFORM.x)/COOKING_SCALE,y:(p.y-COOKING_TRANSFORM.y)/COOKING_SCALE}}
-export const ingredientPositions=['onion','carrot','mushroom','tomato','herbs'].map((id,i)=>({id,...planToWorld({x:3.2+i*1.3,y:5.45},64)}));
-export const KITCHEN_VIEW={center:{x:820,y:310},width:850,height:660};
+// Workstation surfaces and transforms share the same plan as collision geometry.
+export const MAIN_POTS=[{id:'a',label:'Pot A',x:5.35,y:1.55},{id:'b',label:'Pot B',x:7.65,y:1.55}].map(p=>{
+  const position=planToWorld(p,130),scale=.62;
+  return {...p,position,scale,transform:{x:position.x-632*scale,y:position.y-339*scale,scale}};
+});
+export const FINISHING_STATIONS=Array.from({length:5},(_,i)=>({id:String(i+1),x:2.2+i*1.6,y:5.55,position:planToWorld({x:2.2+i*1.6,y:5.55},78),approach:{x:2.2+i*1.6,y:4.7}}));
+export const BUFFER_SLOTS=Array.from({length:4},(_,i)=>({id:String(i+1),x:5.2+i,y:3.65,position:planToWorld({x:5.2+i,y:3.65},65),approach:{x:5.2+i,y:4.4}}));
+export const STORAGE_UNITS=['pantry','fridge'].map(id=>{const p=props.find(p=>p.id===id)!;return {id,position:planToWorld(p,p.height*.65),width:p.width,depth:p.depth,height:p.height}});
+export const COOKING_POSITION=MAIN_POTS[0].position;
+export const COOKING_SCALE=MAIN_POTS[0].scale;
+export const COOKING_TRANSFORM=MAIN_POTS[0].transform;
+export function cookingToWorld(p:WorldPoint,potId='a'):WorldPoint{const t=MAIN_POTS.find(s=>s.id===potId)!.transform;return {x:t.x+p.x*t.scale,y:t.y+p.y*t.scale}}
+export function worldToCooking(p:WorldPoint,potId='a'):WorldPoint{const t=MAIN_POTS.find(s=>s.id===potId)!.transform;return {x:(p.x-t.x)/t.scale,y:(p.y-t.y)/t.scale}}
+export const KITCHEN_VIEW={center:{x:810,y:335},width:820,height:650};
 
 export function footprint(p:PlanRect){return {minX:p.x-p.width/2,maxX:p.x+p.width/2,minY:p.y-p.depth/2,maxY:p.y+p.depth/2}}
 export function isWalkable(p:WorldPoint,radius=NAV_RADIUS){

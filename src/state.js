@@ -1,9 +1,9 @@
 export const ingredients = [
- {id:'carrot',name:'Carrot',note:'Earth & sweetness',color:0xcf783e},
- {id:'mushroom',name:'Mushroom',note:'A woodland handful',color:0xbca58a},
- {id:'tomato',name:'Tomato',note:'Sun-ripened',color:0xb9563e},
- {id:'onion',name:'Onion',note:'The humble beginning',color:0xdac9a1},
- {id:'herbs',name:'Herbs',note:'Fresh from the sill',color:0x7d985b}
+ {id:'carrot',name:'Carrot',storage:'fridge',note:'Chilled roots',color:0xcf783e},
+ {id:'mushroom',name:'Mushroom',storage:'fridge',note:'Fresh mushrooms',color:0xbca58a},
+ {id:'tomato',name:'Tomato',storage:'pantry',note:'Room-temperature produce',color:0xb9563e},
+ {id:'onion',name:'Onion',storage:'pantry',note:'Cool, dry cupboard',color:0xdac9a1},
+ {id:'herbs',name:'Herbs',storage:'fridge',note:'Fresh chilled herbs',color:0x7d985b}
 ];
 export class KitchenState {
  constructor(){this.reset()}
