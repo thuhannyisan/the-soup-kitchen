@@ -1,4 +1,5 @@
 const brothColors={carrot:[190,123,55],mushroom:[146,123,83],tomato:[174,78,46],onion:[188,160,91],herbs:[110,140,66]};
+export function soupColor(items){const color=[142*3,121*3,63*3];for(const id of items)brothColors[id]?.forEach((v,i)=>color[i]+=v);return color.map(v=>v/(3+items.length))}
 export class Simmer {
   temperature=.23;
   color=[142,121,63];
