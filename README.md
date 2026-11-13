@@ -1,6 +1,8 @@
 # The Soup Kitchen — Visual Prototype 001
 
-A small interactive kitchen with original isometric artwork, a large metal stockpot, warm window light, wood counters, ceramic jars, five ingredients and an animated simmer.
+**Current feature branch: Sprint 002 — The Living Kitchen.** Pick ingredients directly from the prep counter, drop them into a simmering pot, and stir with a wooden spoon. Heat builds and settles gradually; droplets, ripples and a blended broth respond to your additions. Warm light, drifting steam, soft ingredient shadows and a few new room details bring the kitchen to life.
+
+The Sprint 001 baseline remains on `main` until this feature branch is reviewed and merged. See [Sprint 002 notes](docs/sprint-002.md) for changes and verification limits. The generated offline filename remains `Kitchen-001.html` for compatibility.
 
 The repository is intentionally small and dependency-free. `main` is the stable branch; larger increments use short-lived feature branches. See [the development workflow](docs/development-workflow.md) before starting a new increment.
 
@@ -38,9 +40,9 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 ## Controls
 
 - Click/tap an ingredient, then click/tap the pot or **Add to pot**.
-- Alternatively drag an ingredient from the board into the pot.
-- **Heat** cycles Low → Medium → High → Off. Steam and bubbles respond immediately.
-- **Stir gently** creates a three-second swirl and moves the ingredients.
+- Alternatively drag an ingredient directly from the kitchen counter or from the ingredient buttons into the pot. A highlighted rim marks a valid drop. Dropping elsewhere returns it without adding anything.
+- **Heat** cycles Low → Medium → High → Off. Steam and bubbles build and settle over a few seconds.
+- **Stir gently** moves a visible wooden spoon and circulates the ingredients for about three seconds.
 - **Start fresh** empties the pot, cancels falling ingredients, and restores low heat.
 - Keyboard: Tab between ingredient and stove buttons; Enter/Space activates them. The Add to pot button is the keyboard equivalent of clicking the canvas.
 - Maximum 24 additions. Repeated ingredients are allowed. Nothing is scored or saved.
@@ -52,6 +54,9 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 | `src/KitchenScene.ts` | Canvas renderer, camera scaling, pot hit-testing, steam, falling ingredients and ripples |
 | `src/main.ts` | DOM controls, pointer drag/tap handling, status announcements |
 | `src/state.js` | Independent cooking state and ingredient definitions |
+| `src/geometry.js` | Shared camera, hit regions and single-pointer gesture ownership |
+| `src/Simmer.js` | Frame-rate-independent heat response and broth color blending |
+| `src/assets.js` | Asset lookup shared by modular and embedded offline builds |
 | `src/style.css` | Desktop and mobile presentation, visible keyboard focus |
 | `public/assets/` | Seven original SVG assets; no external artwork or fonts |
 | `create-art.mjs` | Reproducible source for all SVG artwork |
@@ -81,10 +86,10 @@ The brief provisionally selected Phaser. Registry DNS failed in the available en
 ## Verification and limitations
 
 - Build passed on Node 24.19.0.
-- Three state tests passed: selection/addition, capacity/reset, heat cycle.
+- Eleven automated tests pass across state, renderer, pointer gestures, heat response and offline packaging. `npm test` rebuilds first to avoid stale generated test inputs.
 - Additional renderer and packaging tests cover asset loading, animation calls, reset, desktop/mobile hit coordinates, and standalone script syntax.
 - Actual desktop/mobile browser visual and interaction QA could not be completed: the browser could not connect to the local server and its security policy blocked file URLs. Mock renderer tests do not establish browser rendering quality, touch usability or frame rate.
-- No audio, chemistry, customers, persistence, accounts or cloud services. Tomato changes broth color as simple visual feedback, not a simulated flavor system.
+- No audio, chemistry, customers, persistence, accounts or cloud services. All five ingredients contribute to a blended broth color as simple visual feedback.
 - Artwork is restrained procedural illustration, not photorealistic 3D. Lighting is baked; steam and soup are live. The whole background SVG rasterizes once per image load in the browser.
 
 Next practical step: review the actual scene on desktop and a physical phone, tune scale and touch targets, then replace the most visible procedural props with production-quality painted/rendered assets before expanding gameplay.
