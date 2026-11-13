@@ -1,4 +1,5 @@
 import type {WorldPoint, WorldBounds} from './worldTypes.js';
+import {KITCHEN_VIEW} from './RestaurantLayout.js';
 
 /** One camera transform for every object, effect and hit region in the restaurant. */
 export class WorldCamera {
@@ -49,7 +50,7 @@ export class WorldCamera {
     this.focus({x:this.bounds.x+this.bounds.width/2,y:this.bounds.y+this.bounds.height/2},this.minZoom,immediate);
   }
   kitchen(immediate=false){
-    this.view='kitchen';this.focus({x:570,y:330},Math.min(this.width/690,(this.height-100)/570),immediate);
+    this.view='kitchen';this.focus(KITCHEN_VIEW.center,Math.min(this.width/KITCHEN_VIEW.width,(this.height-100)/KITCHEN_VIEW.height),immediate);
   }
   stop(){this.targetZoom=this.zoom;this.targetX=this.offsetX;this.targetY=this.offsetY}
   pan(dx:number,dy:number){this.view='free';this.target(this.zoom,this.offsetX+dx,this.offsetY+dy,true)}
