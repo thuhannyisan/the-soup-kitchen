@@ -10,26 +10,44 @@
 <main>
   <header>
     <div class="brand"><span class="mark">SK</span><div><span class="eyebrow">A LITTLE ROOM FOR CURIOSITY</span><h1>The Soup Kitchen</h1></div></div>
-    <button id="reset">Start fresh <span aria-hidden="true">↺</span></button>
+    <button id="reset">Empty selected pot</button>
   </header>
   <section class="stage" aria-label="The living kitchen">
-    <div class="scene-heading"><span class="eyebrow">SPRINT 002 / THE RESTAURANT</span><h2>One little place. Room for everyone.</h2><p>Drag the empty floor to look around. Scroll or pinch to zoom.</p></div>
+    <div class="scene-heading"><span class="eyebrow">SPRINT 002 / THE RESTAURANT</span><h2>Two pots. A little possibility.</h2><p>Tap storage, pots or clay bowls. Drag ingredients from bins; drag empty floor to pan.</p></div>
     <div id="game"></div>
     <div class="camera-tools" role="group" aria-label="Restaurant camera controls">
       <button id="view-all">Whole restaurant</button><button id="view-kitchen">Kitchen</button>
       <div class="zoom-tools"><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-readout" aria-label="Camera zoom">100%</output><button id="zoom-in" aria-label="Zoom in">+</button></div>
     </div>
-    <div class="scene-footer"><span><i></i> <span id="heat-indicator" data-heat="1">A gentle simmer</span></span><span>PICK UP · DROP IN · SLOW DOWN</span></div>
+    <div class="scene-footer"><span><i></i> <span id="heat-indicator" data-heat="1">A gentle simmer</span></span><span>GATHER · COOK · FINISH · SERVE</span></div>
   </section>
   <div class="layout-tools"><span>36 planned places · One continuous restaurant</span><button id="show-geometry" aria-pressed="false">Show layout geometry</button></div>
-  <section class="workbench" aria-label="Ingredients and cooking controls">
-    <div class="pantry"><div class="section-label"><h3>Fresh from the counter</h3><span>TAP TO SELECT · DRAG TO THE POT</span></div><div id="ingredients" aria-label="Ingredients"></div></div>
-    <div class="cooking"><div class="section-label"><h3>At the stove</h3><span id="count">0 / 24 additions</span></div>
-      <div class="controls"><button id="heat" aria-label="Heat: Low. Change heat">Heat <strong>Low</strong></button><button id="stir">Stir gently <span aria-hidden="true">↻</span></button><button id="add" disabled>Add to pot <span aria-hidden="true">+</span></button></div>
-      <p id="status" role="status" aria-live="polite">Warming up the kitchen…</p>
+  <p id="status" role="status" aria-live="polite">Opening the kitchen…</p>
+  <section class="workbench" aria-label="Kitchen workstations">
+    <section class="workspace-panel storage-panel" aria-label="Ingredient storage">
+      <div class="section-label"><h3>Gather & prepare</h3><span>01 / INGREDIENTS</span></div>
+      <div class="storage-buttons"><button id="open-pantry" aria-expanded="false" aria-controls="inventory-panel">Open pantry</button><button id="open-fridge" aria-expanded="false" aria-controls="inventory-panel">Open refrigerator</button></div>
+      <div id="inventory-panel" hidden><div class="inventory-heading"><h4 id="inventory-title">Pantry</h4><button id="close-storage" aria-label="Close ingredient storage">Close ×</button></div><div id="ingredients" aria-label="Stored ingredients"></div></div>
+      <p id="selected-ingredient">No ingredient selected. Open storage or use a stocked bin.</p>
+      <h4>Quick-access prep bins</h4><div id="buffer" aria-label="Quick-access containers"></div>
+      <p class="prototype-note">Unlimited prototype supplies and portions. Replace is explicit; bins never overwrite on tap. Pantry tomatoes are room-temperature produce; herbs, carrots and fresh mushrooms are chilled.</p>
+    </section>
+    <div class="cooking-column">
+      <section class="workspace-panel cooking" aria-label="Main cooking pots">
+        <div class="section-label"><h3 id="pot-heading">At the stove · Pot A</h3><span id="count">0 / 24 additions</span></div>
+        <div id="pot-tabs" class="pot-tabs" aria-label="Select a cooking pot"></div>
+        <div class="controls"><button id="heat">Heat <strong>Low</strong></button><button id="stir">Stir gently</button><button id="add" disabled>Add ingredient</button></div>
+        <p id="pot-contents" class="inspection">Clear broth. Add at least one ingredient before ladling.</p>
+      </section>
+      <section class="workspace-panel finishing" aria-label="Finishing stations">
+        <div class="section-label"><h3>Finish & serve</h3><span>02 / INDIVIDUAL CLAY BOWLS</span></div>
+        <div id="station-tabs" aria-label="Select a finishing bowl"></div><p id="portion-inspect" class="inspection"></p>
+        <div class="finish-controls"><button id="ladle">Ladle from Pot A</button><button id="garnish">Add finish</button><button id="serve">Complete serving</button><button id="clear-station">Clear bowl</button></div>
+        <h4 id="log-heading">Completed servings · 0</h4><ol id="serving-log"><li>No servings yet. This local log stands in for service; no customers are simulated.</li></ol>
+      </section>
     </div>
   </section>
-  <footer><span>NO RECIPES. JUST CURIOSITY.</span><span>Sprint 002 continuation <b>·</b> The restaurant floor</span></footer>
+  <footer><span>NO RECIPES. JUST CURIOSITY.</span><span>Sprint 002 continuation <b>·</b> Kitchen workstations</span></footer>
 </main>
 <script type="module" src="/src/main.ts"></script>
 </body>
