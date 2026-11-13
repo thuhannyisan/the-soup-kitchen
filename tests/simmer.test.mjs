@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Simmer} from '../src/Simmer.js';
-import {PointerGesture,pantryAt} from '../src/geometry.js';
+import {PointerGesture,pantryAt,pantrySpots} from '../dist/src/geometry.js';
 
 test('heat builds gradually, cools when off and behaves consistently across frame rates',()=>{
   const a=new Simmer(),b=new Simmer();a.update(1/60,3,[]);assert.ok(a.temperature>.23&&a.temperature<.3);
@@ -18,5 +18,5 @@ test('drag threshold, capture ownership and cancellation support touch without a
   assert.equal(g.move(2,500,500),null);assert.equal(g.move(1,53,103).dragged,false);assert.equal(g.finish(2),null);
   assert.equal(g.move(1,70,100).dragged,true);assert.equal(g.finish(1).id,'carrot');assert.equal(g.finish(1),null);
   g.begin(3,'herbs',1,1);g.cancel();assert.equal(g.finish(3),null);
-  assert.equal(pantryAt({x:325,y:376},.5).id,'onion');assert.equal(pantryAt({x:499,y:397},.5).id,'herbs');
+  assert.equal(pantryAt(pantrySpots[0],.5).id,'onion');assert.equal(pantryAt(pantrySpots[4],.5).id,'herbs');
 });
