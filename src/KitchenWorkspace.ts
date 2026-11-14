@@ -1,3 +1,4 @@
+import {storedIngredients,storageNames} from './ingredients.js';
 import {KitchenState,ingredients} from './state.js';
 import {MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS} from './RestaurantLayout.js';
 
@@ -14,13 +15,20 @@ export class KitchenWorkspace {
   selectedPot=MAIN_POTS[0].id;
   selectedStation=FINISHING_STATIONS[0].id;
   selectedIngredient:string|null=null;
-  openStorage:'pantry'|'fridge'|null=null;
+  openStorage:'pantry'|'fridge'|'cupboard'|null=null;
+  readySpices=new Set<string>();
+  refillSpice(id:string){
+    if(!ingredients.some(i=>i.id===id&&i.spice))return result(false,'Choose a bulk spice from the pantry.');
+    this.readySpices.add(id);return result(true,`${ingredientName(id)} refilled into the ceiling cupboard. Prototype supply is unlimited.`);
+  }
+  inventory(kind:string){return storedIngredients(kind)}
   completed:{number:number;station:string;portion:Portion}[]=[];
   servedCount=0;
   get activePot(){return this.pots.find(p=>p.id===this.selectedPot)!}
   get activeStation(){return this.stations.find(s=>s.id===this.selectedStation)!}
   selectIngredient(id:string){
     if(!ingredients.some(i=>i.id===id))return result(false,'That ingredient is unavailable.');
+    if(ingredients.find(i=>i.id===id)?.spice&&!this.readySpices.has(id))return result(false,'Refill this spice from the pantry first.');
     this.selectedIngredient=id;return result(true,`${ingredientName(id)} selected. Add to a pot, stock a bin, or finish a bowl.`);
   }
   selectPot(id:string){
@@ -31,7 +39,7 @@ export class KitchenWorkspace {
     if(!this.stations.some(s=>s.id===id))return result(false,'Choose a finishing station.');
     this.selectedStation=id;return result(true,`Bowl ${id} selected. ${this.activeStation.portion?'Add a finish or complete this serving.':'Ladle from the selected cooking pot.'}`);
   }
-  storage(kind:'pantry'|'fridge'){this.openStorage=kind;return result(true,`${kind==='pantry'?'Pantry':'Refrigerator'} open. Tap an ingredient or drag it to either pot.`)}
+  storage(kind:'pantry'|'fridge'|'cupboard'){if(!storageNames[kind])return result(false,'Unknown storage.');this.openStorage=kind;return result(true,`${storageNames[kind]} open. Choose an ingredient, or refill cupboard spices from the pantry.`)}
   stock(slotId:string,replace=false){
     const slot=this.buffer.find(s=>s.id===slotId),id=this.selectedIngredient;
     if(!slot||!id||!ingredients.some(i=>i.id===id))return result(false,'Select an ingredient from storage first.');

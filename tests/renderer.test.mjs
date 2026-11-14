@@ -36,7 +36,7 @@ async function makeScene(width=1200,height=690){
 
 test('renderer loads local assets, maps nonzero canvas offsets and high-DPI mobile coordinates',async()=>{
   const {scene,canvas,host,point,pot}=await makeScene();
-  assert.equal(scene.ready,true);assert.equal(scene.images.size,6);
+  assert.equal(scene.ready,true);assert.equal(scene.images.size,33);
   let p=pot();assert.ok(scene.isPot(p.clientX,p.clientY));assert.equal(scene.isPot(5,5),false);
   for(const width of [320,360,390,600,760,1200]){
     host.clientWidth=width;host.clientHeight=width<700?width*1.12:width*690/1200;scene.fit();
@@ -97,10 +97,10 @@ test('floor pans and pinch zoom never cook, and kitchen drops work after moving 
 test('standalone build parses and embeds every asset without unresolved imports',async()=>{
   const html=await readFile('Kitchen-001.html','utf8');const script=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
   assert.doesNotThrow(()=>new vm.Script(script));
-  assert.equal((script.match(/data:image\/svg\+xml;base64,/g)||[]).length,7);
+  assert.equal((script.match(/data:image\/svg\+xml;base64,/g)||[]).length,34);
   assert.equal(/(?:src|href)="https?:/.test(html),false);assert.equal(/^import /m.test(script),false);
   assert.equal(script.includes('`assets/'),false);assert.equal(script.includes('src="assets/'),false);
-  assert.equal((await readdir('dist/assets')).length,7);
+  assert.equal((await readdir('dist/assets')).length,34);
 });
 
 test('drops, heat, stirring and reset remain independent on both burners',async()=>{

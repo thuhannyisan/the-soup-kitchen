@@ -61,6 +61,11 @@ export class Restaurant {
   }
   drawProp(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,p:PlanProp){
     const r:PlanRect={x:p.x,y:p.y,width:p.width,depth:p.depth};
+    if(p.kind==='cupboard'){
+      this.box(c,r,p.height,'#b8a17a','#786648',140);
+      const f=footprint(p);this.line(c,{x:p.x,y:f.maxY},{x:p.x,y:f.maxY},165,'#e4ce9b',5);
+      this.label(c,'SPICES',p.x,p.y,p.height+5);return;
+    }
     this.rect(c,{...r,width:r.width+.18,depth:r.depth+.18},1,'#21332635');
     if(p.kind==='table'){
       for(const dx of [-p.width*.36,p.width*.36])for(const dy of [-p.depth*.32,p.depth*.32])this.box(c,{x:p.x+dx,y:p.y+dy,width:.12,depth:.12},p.height,'#87704b','#4c4834');
