@@ -11,7 +11,7 @@ let inventoryKind:string|null=null, category='All';
 let inventoryOpener:HTMLElement|null=null;
 function closeInventory(){workspace.openStorage=null;if(inventory.open)inventory.close();inventoryOpener?.focus();render()}
 const labels=['Off','Low','Medium','High'];
-let message='Open the pantry or fridge, or drag a stocked prep bin into either pot.';
+let message='Click the pantry, fridge or ceiling cupboard to open its inventory, or drag a stocked prep bin into either pot.';
 let ghost:HTMLImageElement|null=null;
 const trayGesture=new PointerGesture();
 const list=(ids:string[])=>ids.length?ids.map(ingredientName).join(', '):'none';
