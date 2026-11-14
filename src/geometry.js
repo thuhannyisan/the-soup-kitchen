@@ -11,9 +11,9 @@ export function workstationAt(p,zoom=1){
   const pot=potAt(p);if(pot)return {kind:'pot',id:pot.id};
   const bin=nearest(p,BUFFER_SLOTS,zoom);if(bin)return {kind:'buffer',id:bin.id};
   const bowl=nearest(p,FINISHING_STATIONS,zoom);if(bowl)return {kind:'station',id:bowl.id};
-  for(const id of ['pantry','fridge']){
+  for(const id of ['cupboard','pantry','fridge']){
     const o=props.find(o=>o.id===id),b=footprint(o);
-    const poly=[planToWorld({x:b.minX,y:b.minY},o.height),planToWorld({x:b.maxX,y:b.minY},o.height),planToWorld({x:b.maxX,y:b.maxY},o.height),planToWorld({x:b.maxX,y:b.maxY}),planToWorld({x:b.minX,y:b.maxY}),planToWorld({x:b.minX,y:b.maxY},o.height)];
+    const poly=[planToWorld({x:b.minX,y:b.minY},o.height),planToWorld({x:b.maxX,y:b.minY},o.height),planToWorld({x:b.maxX,y:b.maxY},o.height),planToWorld({x:b.maxX,y:b.maxY},id==='cupboard'?140:0),planToWorld({x:b.minX,y:b.maxY},id==='cupboard'?140:0),planToWorld({x:b.minX,y:b.maxY},o.height)];
     if(inside(p,poly))return {kind:'storage',id};
   }
   return null;

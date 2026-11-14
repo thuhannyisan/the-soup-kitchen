@@ -26,11 +26,11 @@
   <section class="workbench" aria-label="Kitchen workstations">
     <section class="workspace-panel storage-panel" aria-label="Ingredient storage">
       <div class="section-label"><h3>Gather & prepare</h3><span>01 / INGREDIENTS</span></div>
-      <div class="storage-buttons"><button id="open-pantry" aria-expanded="false" aria-controls="inventory-panel">Open pantry</button><button id="open-fridge" aria-expanded="false" aria-controls="inventory-panel">Open refrigerator</button></div>
-      <div id="inventory-panel" hidden><div class="inventory-heading"><h4 id="inventory-title">Pantry</h4><button id="close-storage" aria-label="Close ingredient storage">Close ×</button></div><div id="ingredients" aria-label="Stored ingredients"></div></div>
+      <div class="storage-buttons"><button id="open-pantry" aria-expanded="false" aria-controls="inventory-panel">Open pantry</button><button id="open-fridge" aria-expanded="false" aria-controls="inventory-panel">Open refrigerator</button><button id="open-cupboard" aria-expanded="false" aria-controls="inventory-panel">Open ceiling cupboard</button></div>
+
       <p id="selected-ingredient">No ingredient selected. Open storage or use a stocked bin.</p>
       <h4>Quick-access prep bins</h4><div id="buffer" aria-label="Quick-access containers"></div>
-      <p class="prototype-note">Unlimited prototype supplies and portions. Replace is explicit; bins never overwrite on tap. Pantry tomatoes are room-temperature produce; herbs, carrots and fresh mushrooms are chilled.</p>
+      <p class="prototype-note">Unlimited prototype supplies and portions. Replace is explicit; bins never overwrite on tap. Fridge: chilled items. Pantry: vegetables, fruits, dry goods and bulk spices. Ceiling cupboard: ready-to-use spices.</p>
     </section>
     <div class="cooking-column">
       <section class="workspace-panel cooking" aria-label="Main cooking pots">
@@ -49,6 +49,16 @@
   </section>
   <footer><span>NO RECIPES. JUST CURIOSITY.</span><span>Sprint 002 continuation <b>·</b> Kitchen workstations</span></footer>
 </main>
+<dialog id="inventory-panel" aria-labelledby="inventory-title">
+ <div class="inventory-heading"><div><span class="eyebrow">KITCHEN RESERVES</span><h2 id="inventory-title">Pantry</h2></div><button id="close-storage" aria-label="Close ingredient storage">Close ×</button></div>
+ <p id="inventory-help">Choose an ingredient to take it into the kitchen.</p>
+ <label class="inventory-search">Find an ingredient<input id="inventory-search" type="search" placeholder="Search ingredients" autocomplete="off"></label>
+ <div id="inventory-categories" role="group" aria-label="Ingredient categories"></div>
+ <p id="inventory-count" role="status"></p><div id="ingredients" aria-label="Stored ingredients"></div>
+ <p id="inventory-empty" hidden>No ingredients match this search.</p>
+ <p id="inventory-feedback" role="status" aria-live="polite"></p>
+ <p class="prototype-note">Unlimited prototype reserves. Spice jars are refilled from the pantry. Special items will be added later.</p>
+</dialog>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
