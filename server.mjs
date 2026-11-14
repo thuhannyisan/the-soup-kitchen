@@ -1,5 +1,10 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {resolve,extname,sep} from 'node:path';
-const root=resolve('dist');const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
-createServer(async(req,res)=>{try{const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const file=resolve(root,'.'+(pathname==='/'?'/index.html':pathname));if(!file.startsWith(root+sep)){res.writeHead(403);res.end();return}const data=await readFile(file);res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'no-cache'});res.end(data)}catch{res.writeHead(404);res.end('Not found')}}).listen(5173,'0.0.0.0',()=>console.log('Kitchen running at http://localhost:5173'));
+import {resolve,extname,sep,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'dist');
+const port=Number(process.env.PORT||process.argv[2]||5173);
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
+const server=createServer(async(req,res)=>{try{const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const file=resolve(root,'.'+(pathname==='/'?'/index.html':pathname));if(!file.startsWith(root+sep)){res.writeHead(403);res.end();return}const data=await readFile(file);res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'no-cache','X-Soup-Kitchen-Build':'ingredient-reserves'});res.end(data)}catch{res.writeHead(404);res.end('Not found')}});
+server.on('error',error=>{console.error(error.code==='EADDRINUSE'?`Port ${port} is already serving another preview. Stop that server or run node server.mjs 5174. This build was not started.`:error.message);process.exitCode=1});
+server.listen(port,'0.0.0.0',()=>console.log(`Kitchen reserves running at http://localhost:${server.address().port} from ${root}`));

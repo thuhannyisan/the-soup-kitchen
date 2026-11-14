@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {ingredients,storedIngredients} from '../src/ingredients.js';
 import {KitchenWorkspace} from '../dist/src/KitchenWorkspace.js';
+import {Simmer,soupColor} from '../src/Simmer.js';
+
+test('every stocked ingredient can simmer without stopping animation or producing invalid colors',()=>{
+ for(const item of ingredients){const simmer=new Simmer();for(let frame=0;frame<120;frame++)simmer.update(1/60,3,[item.id]);for(const value of [...simmer.color,...soupColor([item.id])])assert.ok(Number.isFinite(value)&&value>=0&&value<=255,item.id)}
+ const simmer=new Simmer();assert.doesNotThrow(()=>simmer.update(1/60,1,['unknown']));assert.deepEqual(soupColor(['unknown']),[142,121,63]);
+});
 
 test('each physical storage has an accessible opener and the overlay has its required controls',async()=>{
  const html=await readFile('dist/index.html','utf8');

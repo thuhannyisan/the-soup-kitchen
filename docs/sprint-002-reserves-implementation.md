@@ -2,6 +2,12 @@
 
 Implemented on `feature/sprint-002-ingredient-reserves`.
 
+Follow-up verification, 14 November: localhost was serving an old five-ingredient checkout. The current reserves preview was started at port 5173. The server now resolves its build directory relative to its own file, accepts an explicit port and identifies its build in response headers; a regression test launches it from an unrelated directory and verifies the inventory, catalogue and artwork. The scene heading identifies the 32-ingredient build.
+
+Browser testing also exposed a crash when new ingredients reached the old five-entry simmer color table. All catalogue ingredients now have valid colors through the shared soup-color function; a regression check exercises every ingredient for 120 frames. The original five colors are preserved.
+
+All 32 automated tests and the offline build pass. Browser verified at localhost:5173: physical pantry, fridge and overhead cupboard clicks; visible inventory overlays at desktop and narrow panel widths; category filtering; name search; Close and Escape; pantry spice refill enabling the cupboard jar; chicken and black pepper cooking, finishing and two completed servings. Both pots continued rendering after additions. Console history retained the pre-fix error; no additional rendering error occurred after the fixed build was reloaded. Physical-phone gestures remain untested.
+
 ## Player workflow
 
 Click the physical pantry, fridge or overhead cupboard, or its equivalent Open button. A native modal inventory opens over the game. Browse category buttons or search by name/category. Take ingredient closes the inventory and leaves that food selected for cooking, finishing or stocking a prep bin. Close, Escape and outside-click dismiss the inventory; focus returns to the opener.
@@ -18,7 +24,7 @@ The catalogue lives in `src/ingredients.js`, retaining the original five IDs and
 
 ## Validation
 
-Automated checks cover catalogue identities and artwork, all 32 ingredients through cooking and finished serving, bulk-to-cupboard spice availability, bin/pot/portion isolation, all physical storage targets, layout clearance, camera gestures and offline packaging. Native dialog keyboard behavior and actual visual appearance need browser review: the available browser timed out connecting to the local server; its security policy also disallowed opening the offline file URL. These checks are not claimed as completed browser QA.
+Automated checks cover catalogue identities and artwork, all 32 ingredients through cooking and finished serving, bulk-to-cupboard spice availability, bin/pot/portion isolation, all physical storage targets, layout clearance, camera gestures, simmer colors, preview serving from an unrelated directory and offline packaging. See the follow-up verification above for completed browser review.
 
 ## Review on desktop
 
