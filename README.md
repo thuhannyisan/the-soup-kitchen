@@ -1,5 +1,11 @@
 # The Soup Kitchen — Sprint 002 Restaurant Prototype
 
+## Latest increment: ingredient reserves
+
+The kitchen now has 32 Earth test ingredients and three clickable storage inventories: chilled ingredients in the fridge; produce, dry goods and bulk spices in the pantry; ready spices in the new overhead cupboard. Storage opens a searchable modal with category filters. Take an ingredient, then add it to either pot, use it as a finish or stock a prep bin. Refill sesame or black pepper from the pantry before taking it from the cupboard. Supplies remain unlimited.
+
+See [current implementation and validation notes](docs/sprint-002-reserves-implementation.md). All 32 automated tests and the offline build pass. Browser review verified physical storage clicks, overlays, search, categories, spice refills and chicken/pepper cooking and serving. A stale preview was replaced and a new-ingredient simmer crash was fixed. The scene heading identifies the 32-ingredient build. The sections below describe the preceding workstation increment; its five-ingredient counts and inline inventory presentation are historical.
+
 **Sprint 002 continuation — kitchen workstations and storage.** The reference restaurant layout is preserved with two independent main pots, five reusable clay finishing bowls, pantry/fridge inventories and four quick-access prep bins. Ingredients can go directly from storage or via a bin into either pot, then into an individual serving.
 
 Work is isolated on `feature/sprint-002-workstations`. See [workstation implementation notes](docs/sprint-002-workstations.md) for changed files, controls, prototype rules and verification. The earlier floor-plan increment is already on GitHub main; local and GitHub commit histories differ because previous publication used browser uploads. Do not force-push local main to reconcile them.
