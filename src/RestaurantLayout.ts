@@ -3,7 +3,7 @@ import type {WorldPoint} from './worldTypes.js';
 
 export type PlanRect={x:number;y:number;width:number;depth:number};
 export type PlanProp=PlanRect & {
-  id:string;kind:'table'|'chair'|'bench'|'stool'|'counter'|'fridge'|'sink'|'range'|'storage'|'hood'|'heater';
+  id:string;kind:'table'|'chair'|'bench'|'stool'|'counter'|'fridge'|'sink'|'range'|'storage'|'hood'|'heater'|'cupboard';
   height:number;zone:string;solid:boolean;facing?:'north'|'south'|'east'|'west';label?:string;communal?:boolean;
 };
 export type Seat={id:string;tableId:string;position:WorldPoint;approach:WorldPoint;facing:string};
@@ -38,6 +38,7 @@ prop('range','range',6.5,1.55,4.6,1.8,64,'kitchen');
 prop('hood','hood',6.5,.55,4.7,.45,175,'kitchen',{solid:false});
 prop('back-prep','storage',9.6,1.7,1.25,1.7,62,'kitchen',{label:'PREP'});
 prop('pantry','storage',.85,.95,1.35,1.4,112,'kitchen',{label:'PANTRY'});
+prop('cupboard','cupboard',9.6,1.7,1.8,1.2,185,'kitchen',{solid:false,label:'SPICES'});
 prop('buffer-rack','counter',6.7,3.65,4.1,.7,58,'kitchen');
 prop('counter-front','counter',5.25,5.6,10.5,1,62,'counter');
 prop('counter-return','counter',10.7,2.05,.6,4.1,92,'counter');
@@ -76,7 +77,7 @@ export const MAIN_POTS=[{id:'a',label:'Pot A',x:5.35,y:1.55},{id:'b',label:'Pot 
 });
 export const FINISHING_STATIONS=Array.from({length:5},(_,i)=>({id:String(i+1),x:2.2+i*1.6,y:5.55,position:planToWorld({x:2.2+i*1.6,y:5.55},78),approach:{x:2.2+i*1.6,y:4.7}}));
 export const BUFFER_SLOTS=Array.from({length:4},(_,i)=>({id:String(i+1),x:5.2+i,y:3.65,position:planToWorld({x:5.2+i,y:3.65},65),approach:{x:5.2+i,y:4.4}}));
-export const STORAGE_UNITS=['pantry','fridge'].map(id=>{const p=props.find(p=>p.id===id)!;return {id,position:planToWorld(p,p.height*.65),width:p.width,depth:p.depth,height:p.height}});
+export const STORAGE_UNITS=['pantry','fridge','cupboard'].map(id=>{const p=props.find(p=>p.id===id)!;return {id,position:planToWorld(p,p.id==='cupboard'?p.height-15:p.height*.65),width:p.width,depth:p.depth,height:p.height}});
 export const COOKING_POSITION=MAIN_POTS[0].position;
 export const COOKING_SCALE=MAIN_POTS[0].scale;
 export const COOKING_TRANSFORM=MAIN_POTS[0].transform;

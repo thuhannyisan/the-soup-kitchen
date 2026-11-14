@@ -1,3 +1,4 @@
+import {storageNames,storedIngredients} from './ingredients.js';
 import {ingredients} from './state.js';
 import {KitchenWorkspace,ingredientName} from './KitchenWorkspace.js';
 import {KitchenScene} from './KitchenScene.js';
@@ -5,6 +6,10 @@ import {PointerGesture} from './geometry.js';
 import {assetUrl} from './assets.js';
 const workspace=new KitchenWorkspace();
 const $=(id:string)=>document.getElementById(id)!;
+const inventory=$('inventory-panel') as HTMLDialogElement;
+let inventoryKind:string|null=null, category='All';
+let inventoryOpener:HTMLElement|null=null;
+function closeInventory(){workspace.openStorage=null;if(inventory.open)inventory.close();inventoryOpener?.focus();render()}
 const labels=['Off','Low','Medium','High'];
 let message='Open the pantry or fridge, or drag a stocked prep bin into either pot.';
 let ghost:HTMLImageElement|null=null;
@@ -21,9 +26,22 @@ function render(){
   $('heat-indicator').textContent=`${pot.label} · ${['Resting','A gentle simmer','Slowly bubbling','A rolling boil'][s.heat]}`;$('heat-indicator').dataset.heat=String(s.heat);
   $('reset').textContent=`Empty ${pot.label}`;$('pot-contents').textContent=s.items.length?`${pot.label}: ${list(s.items)}.`:'Clear broth. Add at least one ingredient before ladling.';
   $('selected-ingredient').textContent=workspace.selectedIngredient?`In hand: ${ingredientName(workspace.selectedIngredient)} · choose a pot or finish a filled bowl.`:'No ingredient selected. Open storage or use a stocked bin.';
-  ($('inventory-panel') as HTMLElement).hidden=!workspace.openStorage;$('inventory-title').textContent=workspace.openStorage==='fridge'?'Refrigerator · chilled ingredients':'Pantry · cupboard ingredients';
-  for(const kind of ['pantry','fridge'])$('open-'+kind).setAttribute('aria-expanded',String(workspace.openStorage===kind));
-  document.querySelectorAll<HTMLButtonElement>('.ingredient').forEach(b=>{b.hidden=b.dataset.storage!==workspace.openStorage;b.setAttribute('aria-pressed',String(b.dataset.id===workspace.selectedIngredient))});
+  const kind=workspace.openStorage;
+  for(const k of ['pantry','fridge','cupboard'])$('open-'+k).setAttribute('aria-expanded',String(kind===k));
+  if(kind){
+    if(kind!==inventoryKind){inventoryKind=kind;category='All';($('inventory-search') as HTMLInputElement).value='';
+      $('inventory-categories').replaceChildren(...['All',...new Set(storedIngredients(kind).map(i=>i.category))].map(name=>{const b=document.createElement('button');b.textContent=name;b.dataset.category=name;b.addEventListener('click',()=>{category=name;render()});return b}));
+    }
+    $('inventory-title').textContent=storageNames[kind];
+    $('inventory-help').textContent=kind==='cupboard'?'Ready-to-use spice jars. Refill them from the pantry.':kind==='fridge'?'Meat, seafood, eggs and milk, kept chilled.':'Vegetables, fruits, dry goods and bulk spice refills.';
+    const query=($('inventory-search') as HTMLInputElement).value.trim().toLowerCase();let count=0;
+    document.querySelectorAll<HTMLElement>('.inventory-item').forEach(card=>{const item=ingredients.find(i=>i.id===card.dataset.id)!;const visible=storedIngredients(kind).includes(item)&&(category==='All'||item.category===category)&&`${item.name} ${item.category}`.toLowerCase().includes(query);card.hidden=!visible;if(visible)count++;
+      const b=card.querySelector('button')!;b.setAttribute('aria-pressed',String(item.id===workspace.selectedIngredient));b.disabled=!!(item.spice&&kind==='cupboard'&&!workspace.readySpices.has(item.id));b.textContent=item.spice?(kind==='pantry'?'Refill cupboard':workspace.readySpices.has(item.id)?'Take spice':'Refill from pantry'):'Take ingredient';
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-category]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===category)));
+    $('inventory-count').textContent=`${count} ingredient${count===1?'':'s'}`;$('inventory-empty').hidden=count>0;
+    if(!inventory.open){inventoryOpener=document.activeElement as HTMLElement;cancelTrayDrag();scene.cancelDrag();$('inventory-feedback').textContent='';inventory.showModal();}
+  }else if(inventory.open)inventory.close();
   document.querySelectorAll<HTMLButtonElement>('[data-pot]').forEach(b=>{const p=workspace.pots.find(p=>p.id===b.dataset.pot)!;b.textContent=`${p.label} · ${p.state.items.length} additions · ${labels[p.state.heat]}`;b.setAttribute('aria-pressed',String(p.id===workspace.selectedPot))});
   for(const slot of workspace.buffer){
     const use=$('use-'+slot.id) as HTMLButtonElement;use.innerHTML=slot.ingredient?`<img alt="" draggable="false" src="${assetUrl(slot.ingredient)}"><strong>${ingredientName(slot.ingredient)}</strong>`:'<strong>Empty bin</strong>';
@@ -44,19 +62,22 @@ function bindIngredientDrag(b:HTMLButtonElement,getId:()=>string|null){
   b.addEventListener('pointerup',ev=>{const a=trayGesture.finish(ev.pointerId);if(!a)return;if(a.dragged){const pot=scene.potAtClient(ev.clientX,ev.clientY);if(pot){workspace.selectIngredient(a.id);const p=scene.worldPoint(ev.clientX,ev.clientY);scene.addIngredient({x:p.x,y:p.y-48/scene.zoom},pot.id)}else announce({message:'Ingredient returned to storage. Nothing added.'})}cancelTrayDrag();if(b.hasPointerCapture(ev.pointerId))b.releasePointerCapture(ev.pointerId);if(a.dragged)b.addEventListener('click',ev=>ev.stopImmediatePropagation(),{once:true,capture:true})});
   b.addEventListener('pointercancel',cancelTrayDrag);b.addEventListener('lostpointercapture',cancelTrayDrag);
 }
-for(const item of ingredients){const b=document.createElement('button');b.className='ingredient';b.dataset.id=item.id;b.dataset.storage=item.storage;b.innerHTML=`<img src="${assetUrl(item.id)}" alt="" draggable="false"><strong>${item.name}</strong><small>${item.note}</small>`;b.addEventListener('click',()=>announce(workspace.selectIngredient(item.id)));bindIngredientDrag(b,()=>item.id);$('ingredients').append(b)}
+for(const item of ingredients){const card=document.createElement('article');card.className='inventory-item';card.dataset.id=item.id;card.innerHTML=`<img src="${assetUrl(item.id)}" alt="" draggable="false"><h3>${item.name}</h3><small>${item.note}</small>`;const b=document.createElement('button');b.addEventListener('click',()=>{if(item.spice&&workspace.openStorage==='pantry'){const res=workspace.refillSpice(item.id);$('inventory-feedback').textContent=res.message;announce(res)}else{const res=workspace.selectIngredient(item.id);announce(res);if(res.ok)closeInventory()}});card.append(b);$('ingredients').append(card)}
 for(const slot of workspace.buffer){
   const card=document.createElement('div');card.className='buffer-card';card.innerHTML=`<span>BIN ${slot.id}</span><button id="use-${slot.id}" class="bin-use"></button><div><button id="stock-${slot.id}" aria-label="Stock or replace bin ${slot.id}">Stock</button><button id="clear-${slot.id}" aria-label="Clear bin ${slot.id}">Clear</button></div>`;$('buffer').append(card);
   const use=$('use-'+slot.id) as HTMLButtonElement;use.addEventListener('click',()=>announce(workspace.useSlot(slot.id)));bindIngredientDrag(use,()=>slot.ingredient);$('stock-'+slot.id).addEventListener('click',()=>announce(workspace.stock(slot.id,!!slot.ingredient)));$('clear-'+slot.id).addEventListener('click',()=>announce(workspace.clearSlot(slot.id)));
 }
 for(const p of workspace.pots){const b=document.createElement('button');b.dataset.pot=p.id;b.addEventListener('click',()=>announce(workspace.selectPot(p.id)));$('pot-tabs').append(b)}
 for(const s of workspace.stations){const b=document.createElement('button');b.dataset.station=s.id;b.addEventListener('click',()=>announce(workspace.selectStation(s.id)));$('station-tabs').append(b)}
-for(const kind of ['pantry','fridge'] as const)$('open-'+kind).addEventListener('click',()=>{scene.ensureKitchen();announce(workspace.storage(kind))});
-$('close-storage').addEventListener('click',()=>{cancelTrayDrag();workspace.openStorage=null;render();$('open-pantry').focus()});
+for(const kind of ['pantry','fridge','cupboard'] as const)$('open-'+kind).addEventListener('click',()=>{scene.ensureKitchen();announce(workspace.storage(kind))});
+$('close-storage').addEventListener('click',closeInventory);
+inventory.addEventListener('cancel',ev=>{ev.preventDefault();closeInventory()});
+inventory.addEventListener('click',ev=>{if(ev.target===inventory){const r=inventory.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)closeInventory()}});
+$('inventory-search').addEventListener('input',render);
 $('heat').addEventListener('click',()=>{workspace.activePot.state.cycleHeat();announce({message:`${workspace.activePot.label} heat: ${labels[workspace.activePot.state.heat]}. Other pot unchanged.`})});
 $('stir').addEventListener('click',()=>scene.stir());$('add').addEventListener('click',()=>{scene.ensureKitchen();scene.addIngredient()});
 for(const [id,fn] of Object.entries({ladle:()=>workspace.ladle(),garnish:()=>workspace.garnish(),serve:()=>workspace.serve(),'clear-station':()=>workspace.clearStation()}))$(id).addEventListener('click',()=>announce(fn()));
 for(const [id,action] of Object.entries({'view-all':()=>scene.camera.overview(),'view-kitchen':()=>scene.camera.kitchen(),'zoom-in':()=>scene.zoomBy(1.25),'zoom-out':()=>scene.zoomBy(1/1.25)}))$(id).addEventListener('click',()=>{cancelTrayDrag();scene.cancelDrag();action()});
 $('show-geometry').addEventListener('click',()=>{scene.showGeometry=!scene.showGeometry;$('show-geometry').setAttribute('aria-pressed',String(scene.showGeometry))});
 $('reset').addEventListener('click',()=>{cancelTrayDrag();workspace.activePot.state.reset();scene.reset();announce({message:`${workspace.activePot.label} emptied. Other pot, prepared bowls and bins are unchanged.`})});
-window.addEventListener('blur',()=>{cancelTrayDrag();scene.cancelDrag()});window.addEventListener('keydown',ev=>{if(ev.key==='Escape'){cancelTrayDrag();scene.cancelDrag();workspace.openStorage=null;render()}});render();
+window.addEventListener('blur',()=>{cancelTrayDrag();scene.cancelDrag()});window.addEventListener('keydown',ev=>{if(ev.key==='Escape'){cancelTrayDrag();scene.cancelDrag();closeInventory()}});render();

@@ -56,7 +56,7 @@ export class KitchenScene {
     this.changed = changed;
     this.canvas = document.createElement('canvas');
     this.canvas.setAttribute('role','img');
-    this.canvas.setAttribute('aria-label','One continuous restaurant. Drag empty floor to pan; scroll or pinch to zoom. Tap pantry or refrigerator for ingredients. Drag from a prep bin to either pot. Tap pots and clay bowls to select. Equivalent camera and cooking buttons follow.');
+    this.canvas.setAttribute('aria-label','One continuous restaurant. Drag empty floor to pan; scroll or pinch to zoom. Tap pantry, fridge or ceiling cupboard for ingredients. Drag from a prep bin to either pot. Tap pots and clay bowls to select. Equivalent camera and cooking buttons follow.');
     this.canvas.tabIndex=0;
     this.ctx = this.canvas.getContext('2d')!;
     document.getElementById('game')!.append(this.canvas);
@@ -163,7 +163,7 @@ export class KitchenScene {
       }else if(!a.dragged&&a.id!=='pan'){
         const [kind,id]=a.id.split(':');let res;
         if(kind==='pot')res=this.workspace.selectPot(id);
-        if(kind==='storage')res=this.workspace.storage(id as 'pantry'|'fridge');
+        if(kind==='storage')res=this.workspace.storage(id as 'pantry'|'fridge'|'cupboard');
         if(kind==='station')res=this.workspace.selectStation(id);
         if(kind==='buffer')res=this.workspace.useSlot(id);
         this.changed({kind:'workstation',message:res?.message});
