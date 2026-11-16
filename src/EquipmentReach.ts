@@ -1,4 +1,4 @@
-import {MAIN_POTS,BUFFER_SLOTS,FINISHING_STATIONS,anchors,props,isWalkable} from './RestaurantLayout.js';
+import {MAIN_POTS,BUFFER_SLOTS,FINISHING_STATIONS,WALL_TOOLS,anchors,props,isWalkable} from './RestaurantLayout.js';
 import {clearWalk} from './Navigation.js';
 import type {WorldPoint} from './worldTypes.js';
 
@@ -6,6 +6,7 @@ export const INTERACTION_REACH=.85;
 
 /** Reach is measured on usable floor, never from the elevated screen-space artwork. */
 export function equipmentApproaches(kind:string,id:string):WorldPoint[]{
+  if(kind==='tool'){const tool=WALL_TOOLS.find(t=>t.id===id);return tool?[tool.approach]:[];}
   if(['pot','knob','spoon','ladle'].includes(kind)){
     const pot=MAIN_POTS.find(p=>p.id===id);return pot?[{x:pot.x,y:2.7}]:[];
   }

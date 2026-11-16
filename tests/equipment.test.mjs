@@ -7,9 +7,9 @@ import {KitchenInteraction} from '../dist/src/KitchenInteraction.js';
 test('ladle carries a snapshot from its own pot and cannot overwrite a filled bowl',()=>{
   const w=new KitchenWorkspace(),i=new KitchenInteraction(w);
   assert.equal(i.scoop('a').ok,false);
-  i.takeIngredient('onion');w.addToPot('a');i.turnHeat('a',3);assert.ok(i.scoop('a').ok);
+  i.takeIngredient('onion');w.addToPot('a');i.turnHeat('a',3);assert.ok(i.equip('ladle').ok);assert.ok(i.scoop('a').ok);
   w.selectIngredient('carrot');w.addToPot('a');w.selectIngredient('herbs');w.addToPot('b');
-  assert.ok(i.touchBowl('3').ok);assert.equal(i.hand,null);
+  assert.ok(i.touchBowl('3').ok);assert.deepEqual(i.hand,{kind:'ladle',portion:null});
   assert.deepEqual(w.stations[2].portion,{source:'Pot A',items:['onion'],garnishes:[],heat:3});
   assert.ok(i.scoop('b').ok);assert.equal(i.touchBowl('3').ok,false);assert.equal(i.hand.kind,'ladle');
   assert.ok(i.touchBowl('4').ok);assert.deepEqual(w.stations[3].portion.items,['herbs']);
@@ -17,7 +17,7 @@ test('ladle carries a snapshot from its own pot and cannot overwrite a filled bo
 
 test('a finished bowl is carried to the pass, served once, and leaves other bowls and pots intact',()=>{
   const w=new KitchenWorkspace(),i=new KitchenInteraction(w);
-  assert.equal(i.deliver().ok,false);i.takeIngredient('carrot');w.addToPot('b');i.scoop('b');i.touchBowl('2');
+  assert.equal(i.deliver().ok,false);i.takeIngredient('carrot');w.addToPot('b');i.equip('ladle');i.scoop('b');i.touchBowl('2');
   i.takeIngredient('herbs');assert.ok(i.touchBowl('2').ok);assert.equal(i.hand,null);
   i.putDown();i.touchBowl('2');assert.equal(i.hand.kind,'bowl');assert.equal(i.scoop('a').ok,false);
   w.selectStation('5');assert.ok(i.deliver().ok);assert.equal(i.deliver().ok,false);
@@ -27,8 +27,8 @@ test('a finished bowl is carried to the pass, served once, and leaves other bowl
 
 test('putting down returns equipment without discarding bowls and sink targets only the carried bowl',()=>{
   const w=new KitchenWorkspace(),i=new KitchenInteraction(w);
-  i.takeIngredient('tomato');w.addToPot();i.scoop('a');i.touchBowl('1');i.scoop('a');i.touchBowl('2');
-  i.touchBowl('1');i.putDown();assert.ok(w.stations[0].portion);
+  i.takeIngredient('tomato');w.addToPot();i.equip('ladle');i.scoop('a');i.touchBowl('1');i.scoop('a');i.touchBowl('2');
+  i.putDown();i.touchBowl('1');i.putDown();assert.ok(w.stations[0].portion);
   i.touchBowl('2');i.sink();assert.equal(w.stations[1].portion,null);assert.ok(w.stations[0].portion);
   assert.equal(w.servedCount,0);i.sink();i.touchBowl('1');assert.equal(w.stations[0].portion,null);
   i.sink();i.stock('1');assert.equal(w.buffer[0].ingredient,null);

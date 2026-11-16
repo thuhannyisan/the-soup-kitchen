@@ -1,6 +1,12 @@
 # The Soup Kitchen — Sprint 002 Restaurant Prototype
 
-## Latest increment: cupboard ingredients for cooking
+## Latest increment: held wall tools and open bowl frontage
+
+Walking is now **4 plan units/second**. The four counter stools have been removed to open the customer-facing space in front of the bowls; all dining tables and 32 dining places remain. The player model visibly carries ingredients, utensils and bowls, replacing the visible in-hand readout.
+
+One ladle and one spatula hang on the kitchen wall beside the pantry and sink. Tap to equip a tool first, then tap either nearby pot to scoop or stir. After pouring into a clay bowl, the empty ladle stays equipped. Put down/Escape returns tools to their hooks. See [held-tool controls and verification](docs/held-wall-tools.md).
+
+## Cupboard ingredients for cooking
 
 Cupboard spices now have a clear **Take to cook** action separate from **Refill cupboard**, including on their pantry cards after refilling. Take a ready item, walk to either pot, an empty prep cup/bin or a filled clay bowl, then tap to add it. Item metadata drives the same path for future spices and non-spice cupboard ingredients. See [cupboard item setup and verification](docs/cupboard-items.md).
 
@@ -10,17 +16,17 @@ The prep rack now has two rows of four bins. Tap a stocked bin to take its ingre
 
 ## Tap-to-move player
 
-Movement speed is now **3.22 plan units/second**, 15% faster than 2.8. Equipment can only be used nearby. Tapping distant equipment walks the model to an accessible working position; tap again on arrival to use it. Distant controls appear dimmed. Proximity is enforced for storage, ingredients, burners, utensils, bowls, sink and serving, including drag destinations and burner keyboard controls. Carry ingredients, ladles or bowls between workstations by walking.
+Movement speed is now **4 plan units/second**, increased from 3.22. Equipment can only be used nearby. Tapping distant equipment walks the model to an accessible working position; tap again on arrival to use it. Distant controls appear dimmed. Proximity is enforced for storage, ingredients, burners, utensils, bowls, sink and serving, including drag destinations and burner keyboard controls. Carry ingredients, ladles or bowls between workstations by walking.
 
 A simple animated player now walks around the entire restaurant. Tap or click open floor to set a destination; tap again to change it while walking. A route and floor marker show the destination. The player routes around furniture and stays inside the room. All open navigation cells form one connected area, including the kitchen, booths and dining aisles.
 
-The kitchen is 1.5 plan units deeper, with more space between the stove, prep bins and finishing counter. The existing two pots, five finishing bowls, eight prep bins, three storage inventories and all 36 planned seats remain. Dragging floor still pans; wheel/pinch zoom still works. The camera keeps a walking player in view unless you manually pan or choose a camera preset. **Player** brings the camera back. With the canvas focused, W/A/S/D choose nearby destinations and Space stops walking.
+The kitchen is 1.5 plan units deeper, with more space between the stove, prep bins and finishing counter. The existing two pots, five finishing bowls, eight prep bins, three storage inventories and all 32 dining places remain. Dragging floor still pans; wheel/pinch zoom still works. The camera keeps a walking player in view unless you manually pan or choose a camera preset. **Player** brings the camera back. With the canvas focused, W/A/S/D choose nearby destinations and Space stops walking.
 
 See [player movement notes](docs/sprint-002-player.md). This increment is on `feature/tap-to-move-player`.
 
 ## Hands-on kitchen equipment
 
-Cooking happens in the restaurant itself. The detached Gather, Stove and Finish panels have been removed. Each pot has a circular burner knob, a wooden spoon and a ladle; clay bowls, prep bins, cabinets, the sink and a serving pass are directly interactive. A small in-hand readout explains what the player is carrying. Equipment follows the camera while panning, zooming and resizing, and remains keyboard accessible.
+Cooking happens in the restaurant itself. The detached Gather, Stove and Finish panels have been removed. Each pot has a circular burner knob; a single shared spatula and ladle equip from the wall, while clay bowls, prep bins, cabinets, the sink and a serving pass are directly interactive. The model shows what the player is carrying; a hidden text description supports assistive technology. Equipment follows the camera while panning, zooming and resizing, and remains keyboard accessible.
 
 The existing two independent pots, five finishing bowls, eight prep bins, 32 ingredients and three searchable storage inventories remain. Supplies and portions are unlimited in this prototype. The serving pass records finished bowls locally; customers are not simulated yet.
 
@@ -63,7 +69,7 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 
 - Touch a physical pantry, fridge or overhead spice cupboard to open its searchable inventory. Take an ingredient, then tap either pot to add it. Tap a stocked prep bin to take its ingredient, or drag the ingredient into a pot or filled bowl.
 - Turn each circular stove knob by dragging around its dial. Tap to cycle Off, Low, Medium and High. Focus a knob and use arrow keys, Home or End for keyboard control. Each burner affects only its own pot.
-- Tap or drag a wooden spoon to stir its pot. Take a pot's ladle, then tap an empty clay bowl to pour; dragging the ladle directly to a bowl also works. The ladle carries the soup as it was when scooped.
+- Equip the wall spatula, then tap either pot to stir. Equip the wall ladle, tap either pot to scoop, then tap an empty clay bowl to pour. The ladle carries a snapshot and stays equipped after pouring.
 - Take an ingredient and tap a filled bowl to add a finish. Put the ingredient down, pick up the bowl, then tap the serving pass. Alternatively drag a filled bowl directly to the pass.
 - With an ingredient in hand, tap an empty bin to stock it, or double tap a bin to place or swap. Use the sink and then tap a pot, bowl or bin to empty it. Carrying a bowl to the sink rinses only that bowl.
 - Put down or Escape returns the held ingredient/tool. A carried bowl goes back to its original station. Pointer cancellation and losing focus cancel drags without adding ingredients or serving bowls.
@@ -120,7 +126,7 @@ The brief provisionally selected Phaser. Registry DNS failed in the available en
 
 ## Verification and limitations
 
-- Current player increment: build and 65 automated checks pass, including whole-floor connectivity, proximity guards and movement/input regressions. The preview-server integration check fails with loopback `EACCES` in this execution environment. The updated browser preview could not be reached, so visual and physical-touch verification remain pending. See the player notes above.
+- Current player increment: build and 70 automated checks pass, including whole-floor connectivity, proximity guards and movement/input regressions. The preview-server integration check fails with loopback `EACCES` in this execution environment. The updated browser preview could not be reached, so visual and physical-touch verification remain pending. See the player notes above.
 - Build passed on Node 24.19.0.
 - Automated tests cover camera transforms, seating counts, footprint overlaps, clearance connectivity, cooking, pointer gestures, heat and offline packaging. `npm test` rebuilds first.
 - Additional renderer and packaging tests cover asset loading, animation calls, reset, desktop/mobile hit coordinates, and standalone script syntax.
