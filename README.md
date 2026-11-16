@@ -1,10 +1,12 @@
 # The Soup Kitchen — Sprint 002 Restaurant Prototype
 
-## Latest increment: held wall tools and open bowl frontage
+## Latest increment: visible stirring and restored counter stools
 
-Walking is now **4 plan units/second**. The four counter stools have been removed to open the customer-facing space in front of the bowls; all dining tables and 32 dining places remain. The player model visibly carries ingredients, utensils and bowls, replacing the visible in-hand readout.
+Walking remains **4 plan units/second**. The four individual counter stools are restored in their reference positions, alongside the unchanged dining tables, for 36 total seating places. The aisle behind the stools stays walkable. The player model visibly carries ingredients, utensils and bowls, replacing the visible in-hand readout.
 
 One ladle and one spatula hang on the kitchen wall beside the pantry and sink. Tap to equip a tool first, then tap either nearby pot to scoop or stir. After pouring into a clay bowl, the empty ladle stays equipped. Put down/Escape returns tools to their hooks. See [held-tool controls and verification](docs/held-wall-tools.md).
+
+While stirring, the equipped spatula visibly moves through the selected pot. It renders above both pot graphics and steam, with the hand copy temporarily hidden. When stirring ends, equipment changes or the player walks away, it returns to normal held-item rendering.
 
 ## Cupboard ingredients for cooking
 
@@ -126,7 +128,7 @@ The brief provisionally selected Phaser. Registry DNS failed in the available en
 
 ## Verification and limitations
 
-- Current player increment: build and 70 automated checks pass, including whole-floor connectivity, proximity guards and movement/input regressions. The preview-server integration check fails with loopback `EACCES` in this execution environment. The updated browser preview could not be reached, so visual and physical-touch verification remain pending. See the player notes above.
+- Current player increment: build and 72 automated checks pass, including restored seating, stirring-tool visibility, whole-floor connectivity, proximity guards and movement/input regressions. The preview-server integration check fails with loopback `EACCES` in this execution environment. The updated browser preview could not be reached, so visual and physical-touch verification remain pending. See the player notes above.
 - Build passed on Node 24.19.0.
 - Automated tests cover camera transforms, seating counts, footprint overlaps, clearance connectivity, cooking, pointer gestures, heat and offline packaging. `npm test` rebuilds first.
 - Additional renderer and packaging tests cover asset loading, animation calls, reset, desktop/mobile hit coordinates, and standalone script syntax.

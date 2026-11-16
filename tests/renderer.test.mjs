@@ -187,3 +187,28 @@ test('equipped utensils disappear from their wall hooks while the other single u
   assert.deepEqual(wall({kind:'ladle',portion:null}),{ladles:0,spatulas:1});
   assert.deepEqual(wall({kind:'spatula'}),{ladles:1,spatulas:0});
 });
+
+test('stirring draws the spatula above the pot graphics without a duplicate in the model hand',async()=>{
+  const {scene,calls}=await makeScene();scene.getCarried=()=>({kind:'spatula'});scene.stir();
+  const hideFlags=[],drawPlayer=scene.player.draw.bind(scene.player);
+  scene.player.draw=(...args)=>{hideFlags.push(args[4]);return drawPlayer(...args);};
+  const drawSpatula=scene.drawStirringSpatula.bind(scene);
+  scene.drawStirringSpatula=time=>{calls.push(['stirring-spatula']);drawSpatula(time);};
+  calls.length=0;scene.frame(1000);
+  const potDraws=calls.map((call,index)=>call[0]==='drawImage'&&call[1]===scene.images.get('pot')?index:-1).filter(i=>i>=0);
+  const overlay=calls.findIndex(call=>call[0]==='stirring-spatula');
+  assert.equal(potDraws.length,2);assert.ok(overlay>Math.max(...potDraws),'the pot rim and steam cannot cover the utensil');
+  assert.deepEqual(hideFlags,[true]);assert.equal(scene.getStirPose().potId,'a');
+  assert.ok(calls.slice(overlay).some(call=>call[0]==='fill'),'the overlay contains the solid spatula blade');
+  scene.frame(4000);assert.equal(hideFlags.at(-1),false);assert.equal(scene.getStirPose(),null);
+});
+
+test('stirring pose follows the selected pot, animates inside its soup and stops when the player changes equipment or walks away',async()=>{
+  const {scene}=await makeScene();let held={kind:'spatula'};scene.getCarried=()=>held;scene.stir();
+  const first=scene.getStirPose(0),next=scene.getStirPose(200);
+  assert.notDeepEqual(first.tip,next.tip);assert.ok(Math.abs(first.tip.x-MAIN_POTS[0].position.x)<=17);assert.ok(Math.abs(first.tip.y-MAIN_POTS[0].position.y)<=6);
+  scene.workspace.selectPot('b');scene.player.position=equipmentApproaches('pot','b')[0];scene.stir();assert.equal(scene.getStirPose(200).potId,'b');
+  scene.reducedMotion=true;assert.deepEqual(scene.getStirPose(200),scene.getStirPose(600));
+  held={kind:'ladle',portion:null};assert.equal(scene.getStirPose(200),null);
+  held={kind:'spatula'};scene.player.moveTo({x:12,y:6.1});assert.equal(scene.getStirPose(200),null);
+});
