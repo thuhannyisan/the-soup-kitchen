@@ -1,16 +1,14 @@
 # The Soup Kitchen — Sprint 002 Restaurant Prototype
 
-## Latest increment: ingredient reserves
+## Latest increment: hands-on kitchen equipment
 
-The kitchen now has 32 Earth test ingredients and three clickable storage inventories: chilled ingredients in the fridge; produce, dry goods and bulk spices in the pantry; ready spices in the new overhead cupboard. Storage opens a searchable modal with category filters. Take an ingredient, then add it to either pot, use it as a finish or stock a prep bin. Refill sesame or black pepper from the pantry before taking it from the cupboard. Supplies remain unlimited.
+Cooking happens in the restaurant itself. The detached Gather, Stove and Finish panels have been removed. Each pot has a circular burner knob, a wooden spoon and a ladle; clay bowls, prep bins, cabinets, the sink and a serving pass are directly interactive. A small in-hand readout explains what the player is carrying. Equipment follows the camera while panning, zooming and resizing, and remains keyboard accessible.
 
-See [current implementation and validation notes](docs/sprint-002-reserves-implementation.md). All 32 automated tests and the offline build pass. Browser review verified physical storage clicks, overlays, search, categories, spice refills and chicken/pepper cooking and serving. A stale preview was replaced and a new-ingredient simmer crash was fixed. The scene heading identifies the 32-ingredient build. The sections below describe the preceding workstation increment; its five-ingredient counts and inline inventory presentation are historical.
+The existing two independent pots, five finishing bowls, four prep bins, 32 ingredients and three searchable storage inventories remain. Supplies and portions are unlimited in this prototype. The serving pass records finished bowls locally; customers are not simulated yet.
 
-**Sprint 002 continuation — kitchen workstations and storage.** The reference restaurant layout is preserved with two independent main pots, five reusable clay finishing bowls, pantry/fridge inventories and four quick-access prep bins. Ingredients can go directly from storage or via a bin into either pot, then into an individual serving.
+See [equipment implementation notes](docs/sprint-002-equipment.md). Previous increments are documented in `docs/`. Work for this increment is on `feature/hands-on-equipment`.
 
-Work is isolated on `feature/sprint-002-workstations`. See [workstation implementation notes](docs/sprint-002-workstations.md) for changed files, controls, prototype rules and verification. The earlier floor-plan increment is already on GitHub main; local and GitHub commit histories differ because previous publication used browser uploads. Do not force-push local main to reconcile them.
-
-The repository is intentionally small and dependency-free. `main` is the stable branch; larger increments use short-lived feature branches. See [the development workflow](docs/development-workflow.md) before starting a new increment.
+The repository is dependency-free. Larger gameplay increments use feature branches; see [the development workflow](docs/development-workflow.md).
 
 ## Build an offline copy
 
@@ -45,14 +43,14 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 
 ## Controls
 
-- Tap the physical pantry or fridge, or its **Open** button below the world. The inventory appears in the Gather & prepare panel. Select an ingredient; close with **Close** or Escape.
-- Tap **Pot A / Pot B** in the world or the controls to select. Tap **Add ingredient**, or drag an ingredient from inventory/a stocked prep bin onto either pot. Tapping a pot only selects it.
-- **Heat**, **Stir gently** and **Empty Pot A/B** affect only the selected pot. Each pot holds up to 24 ingredient additions.
-- Bins have unlimited prototype refills. Select food in storage and **Stock** an empty bin. **Replace** deliberately changes an occupied bin; **Clear** empties it. Tap a stocked bin to select its food, or drag into a pot.
-- Select a numbered clay bowl in the world or the five bowl buttons. **Ladle from Pot A/B** copies the selected soup into an empty bowl. At least one ingredient is required in the source pot. Portions are unlimited for this prototype.
-- **Add finish** adds the held ingredient to that bowl (maximum eight finishing additions). Inspect the source soup and finishing additions in the readout. **Complete serving** records it locally and frees only that bowl; **Clear bowl** discards it. No customer is simulated.
-- Drag empty floor to pan. Wheel or pinch on empty floor to zoom; the **− / +**, **Whole restaurant** and **Kitchen** buttons provide alternatives. With the canvas focused, arrow keys pan, +/− zoom and 0 fits the room.
-- Keyboard: Tab through storage, ingredient, bin, pot and bowl controls; Enter/Space activates them. Refresh resets this unsaved prototype.
+- Touch a physical pantry, fridge or overhead spice cupboard to open its searchable inventory. Take an ingredient, then tap either pot to add it. Tap a stocked prep bin to take its ingredient, or drag the ingredient into a pot or filled bowl.
+- Turn each circular stove knob by dragging around its dial. Tap to cycle Off, Low, Medium and High. Focus a knob and use arrow keys, Home or End for keyboard control. Each burner affects only its own pot.
+- Tap or drag a wooden spoon to stir its pot. Take a pot's ladle, then tap an empty clay bowl to pour; dragging the ladle directly to a bowl also works. The ladle carries the soup as it was when scooped.
+- Take an ingredient and tap a filled bowl to add a finish. Put the ingredient down, pick up the bowl, then tap the serving pass. Alternatively drag a filled bowl directly to the pass.
+- With an ingredient in hand, tap a prep bin to stock or replace it. Use the sink and then tap a pot, bowl or bin to empty it. Carrying a bowl to the sink rinses only that bowl.
+- Put down or Escape returns the held ingredient/tool. A carried bowl goes back to its original station. Pointer cancellation and losing focus cancel drags without adding ingredients or serving bowls.
+- Drag empty floor to pan. Wheel or pinch to zoom. Camera buttons offer alternatives. The initial view is near the kitchen; small screens keep a usable cooking distance and can pan to equipment at the edges. At distant zoom, tap equipment to move closer before using it.
+- Tab through equipment and storage; Enter/Space activates buttons. With the canvas focused, arrow keys pan, +/− zoom and 0 fits the room. Refresh resets this unsaved prototype.
 
 ## Source organization
 
@@ -64,8 +62,10 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 | `src/RestaurantLayout.ts` | Reference-based room, zones, furniture dimensions, seat approaches and collision geometry |
 | `src/IsoGeometry.ts` | Shared top-down plan to isometric world projection and its inverse |
 | `src/KitchenWorkspace.ts` | Independent pots, portion snapshots, bins, storage selection and local serving log |
+| `src/KitchenInteraction.ts` | Held equipment, ladle snapshots, physical serving and rinsing |
+| `src/EquipmentControls.ts` | Camera-anchored equipment, circular knobs and pointer gestures |
 | `src/worldTypes.ts` | Shared point and bounds types |
-| `src/main.ts` | DOM controls, pointer drag/tap handling, status announcements |
+| `src/main.ts` | Storage inventory, in-hand readout and status announcements |
 | `src/state.js` | Independent cooking state and ingredient definitions |
 | `src/geometry.js` | Physical workstation hit regions and single-pointer gesture ownership |
 | `src/Simmer.js` | Frame-rate-independent heat response and broth color blending |
@@ -92,7 +92,7 @@ Full commands and examples are in [docs/development-workflow.md](docs/developmen
 
 ## Visual and technical decisions
 
-The supplied overhead plan is represented in a 26×14 planning coordinate system. One projection turns its floor, walls, windows, fixtures and furniture into the existing isometric view. Dimensions and solid footprints drive both rendering and clearance tests. The established pot animation is reused per burner with independent effect state. Ingredient containers sit in a prep rack; clay bowls occupy the finishing counter. Both cooking and inventory state are independent of rendering. The room is cached once where OffscreenCanvas is available, while soup and interaction effects stay live. Desktop starts with the whole restaurant; narrow screens start near the kitchen. Cooking reset preserves the camera.
+The supplied overhead plan is represented in a 26×14 planning coordinate system. One projection turns its floor, walls, windows, fixtures and furniture into the existing isometric view. Dimensions and solid footprints drive both rendering and clearance tests. The established pot animation is reused per burner with independent effect state. Ingredient containers sit in a prep rack; clay bowls occupy the finishing counter. Both cooking and inventory state are independent of rendering. The room is cached once where OffscreenCanvas is available, while soup and interaction effects stay live. The initial view starts near the kitchen on every screen. Cooking reset preserves the camera.
 
 TypeScript is introduced gradually: new camera, restaurant layout and shared types are typed modules; existing JavaScript cooking state and simmer logic are retained. The Node build strips types. A TypeScript compiler and static type-check are not installed in this dependency-free prototype.
 
