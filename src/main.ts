@@ -6,12 +6,12 @@ import {KitchenInteraction} from './KitchenInteraction.js';
 import {EquipmentControls} from './EquipmentControls.js';
 import {assetUrl} from './assets.js';
 const workspace=new KitchenWorkspace();
-const interaction=new KitchenInteraction(workspace);
+const interaction=new KitchenInteraction(workspace,(kind,id)=>scene.requireNearby(kind,id));
 const $=(id:string)=>document.getElementById(id)!;
 const inventory=$('inventory-panel') as HTMLDialogElement;
 let inventoryKind:string|null=null,category='All';
 let inventoryOpener:HTMLElement|null=null;
-let message='Tap any open floor to walk around the restaurant. Drag the floor to pan. The kitchen equipment is yours to use.';
+let message='Tap floor to walk. Walk close to equipment to use it, or tap distant equipment to walk over first. Drag floor to pan.';
 let equipment:EquipmentControls|null=null;
 const scene=new KitchenScene(workspace,event=>{if(event.message)message=event.message;render();});
 equipment=new EquipmentControls(scene,interaction,announce);
@@ -42,7 +42,7 @@ function render(){
     });
     document.querySelectorAll<HTMLButtonElement>('[data-category]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===category)));
     $('inventory-count').textContent=`${count} ingredient${count===1?'':'s'}`;$('inventory-empty').hidden=count>0;
-    if(!inventory.open){inventoryOpener=document.activeElement as HTMLElement;scene.cancelDrag();$('inventory-feedback').textContent='';inventory.showModal();}
+    if(!inventory.open){inventoryOpener=document.activeElement as HTMLElement;scene.player.stop();scene.cancelDrag();$('inventory-feedback').textContent='';inventory.showModal();}
   }else if(inventory.open)inventory.close();
   equipment?.refresh();
 }
@@ -50,6 +50,7 @@ for(const item of ingredients){
   const card=document.createElement('article');card.className='inventory-item';card.dataset.id=item.id;
   card.innerHTML=`<img src="${assetUrl(item.id)}" alt="" draggable="false"><h3>${item.name}</h3><small>${item.note}</small>`;
   const b=document.createElement('button');b.addEventListener('click',()=>{
+    if(!workspace.openStorage||!scene.requireNearby('storage',workspace.openStorage))return;
     if(item.spice&&workspace.openStorage==='pantry'){const res=workspace.refillSpice(item.id);$('inventory-feedback').textContent=res.message;announce(res);}
     else{const res=interaction.takeIngredient(item.id);announce(res);if(res.ok)closeInventory();}
   });card.append(b);$('ingredients').append(card);
