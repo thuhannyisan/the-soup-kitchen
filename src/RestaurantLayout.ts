@@ -12,14 +12,14 @@ export const ROOM={width:26,depth:14,wallHeight:145,entrance:{left:11.8,right:14
 export const WORLD_BOUNDS={x:100,y:0,width:1900,height:1250};
 export const WORLD_SIZE={width:2100,height:1350};
 export const NAV_RADIUS=.28;
-export const CUSTOMER_SPACE={x:1.5,y:7.9,width:8.4,depth:1.3};
+export const CUSTOMER_SPACE={x:1.5,y:8.95,width:8.4,depth:.25};
 export const zones=[
   {id:'kitchen',label:'KITCHEN',x:0,y:0,width:11,depth:7.6},
   {id:'entrance',label:'ENTRANCE',x:11.8,y:0,width:2.4,depth:4},
   {id:'booths',label:'BOOTHS',x:14.5,y:.6,width:11,depth:3.4},
   {id:'communal',label:'COMMUNAL',x:12,y:4.5,width:11,depth:4.5},
   {id:'regular',label:'DINING',x:.7,y:9.1,width:24.6,depth:4.7},
-  {id:'collection',label:'CUSTOMER SPACE',...CUSTOMER_SPACE}
+  {id:'collection',label:'COUNTER AISLE',...CUSTOMER_SPACE}
 ];
 export const props:PlanProp[]=[];
 export const seats:Seat[]=[];
@@ -44,7 +44,8 @@ prop('cupboard','cupboard',9.6,1.7,1.8,1.2,185,'kitchen',{solid:false,label:'SPI
 prop('buffer-rack','counter',6.7,4.65,4.1,1.8,58,'kitchen');
 prop('counter-front','counter',5.25,7.1,10.5,1,62,'counter');
 prop('counter-return','counter',10.7,2.65,.6,5.3,92,'counter');
-// Keep the customer-facing side of the bowls clear instead of filling it with stools.
+// Four individual counter stools, restored to the reference arrangement.
+for(const [i,x] of [3.6,5.2,6.8,8.4].entries())seat(`stool-${i+1}`,'counter-front',x,8.25,'north','stool');
 
 // Three opposing-bench booths along the upper-right wall.
 for(const [i,x] of [16.2,19.7,23.2].entries()){

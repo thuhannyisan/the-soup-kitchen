@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import {ROOM,props,seats,anchors,isWalkable,footprint,COOKING_POSITION,worldToCooking,cookingToWorld,MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS,CUSTOMER_SPACE} from '../dist/src/RestaurantLayout.js';
 import {planToWorld,worldToPlan} from '../dist/src/IsoGeometry.js';
 
-test('floor plan keeps dining tables and 32 places while clearing stools from the bowl frontage',()=>{
+test('floor plan restores four individual counter stools and 36 places as in the reference',()=>{
   assert.equal(props.filter(p=>p.kind==='table'&&p.zone==='booths').length,3);
   assert.equal(props.filter(p=>p.kind==='bench').length,6);
-  assert.equal(props.filter(p=>p.kind==='stool').length,0);
+  assert.deepEqual(props.filter(p=>p.kind==='stool').map(p=>({x:p.x,y:p.y})),[3.6,5.2,6.8,8.4].map(x=>({x,y:8.25})));
   assert.equal(props.filter(p=>p.kind==='table'&&p.zone==='regular').length,4);
-  assert.equal(seats.filter(s=>s.tableId==='communal').length,10);assert.equal(seats.length,32);
+  assert.equal(seats.filter(s=>s.tableId==='communal').length,10);assert.equal(seats.length,36);
   assert.equal(new Set(props.map(p=>p.id)).size,props.length);
 });
 
-test('the full customer space in front of the bowls is open floor with player clearance',()=>{
+test('the counter aisle behind the restored stools remains walkable with player clearance',()=>{
   for(let x=CUSTOMER_SPACE.x;x<=CUSTOMER_SPACE.x+CUSTOMER_SPACE.width;x+=.2)
     for(let y=CUSTOMER_SPACE.y;y<=CUSTOMER_SPACE.y+CUSTOMER_SPACE.depth;y+=.2)
       assert.ok(isWalkable({x,y}),`blocked customer space at ${x},${y}`);

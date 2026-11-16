@@ -46,7 +46,7 @@ export class Player {
     const p=planToWorld(this.destination,3);c.lineWidth=2.5;c.strokeStyle='#f3d394';
     c.beginPath();c.ellipse(p.x,p.y,15,8,0,0,Math.PI*2);c.stroke();c.restore();
   }
-  draw(c:CanvasRenderingContext2D,reducedMotion=false,held:HeldItem|null=null,images=new Map<string,HTMLImageElement>()){
+  draw(c:CanvasRenderingContext2D,reducedMotion=false,held:HeldItem|null=null,images=new Map<string,HTMLImageElement>(),hideHeld=false){
     const p=planToWorld(this.position),walk=this.moving&&!reducedMotion?Math.sin(this.stride):0;
     const facingX=this.heading.x*50-this.heading.y*36;
     const facingY=this.heading.x*22+this.heading.y*30;
@@ -75,7 +75,7 @@ export class Player {
     oval(-1,-83,12,7,'#494334');oval(-5,-78,7,7,'#494334');
     if(facingY>0){oval(facingX>0?5:0,-75,1.2,1.5,'#393d30');oval(facingX>0?9:-5,-75,1.2,1.5,'#393d30');}
     oval(0,-88,12,4,'#e8d9b7');
-    if(held){c.save();c.translate(heldSide*19,-37);drawHeldItem(c,held,images);c.restore();}
+    if(held&&!hideHeld){c.save();c.translate(heldSide*19,-37);drawHeldItem(c,held,images);c.restore();}
     c.restore();
   }
 }

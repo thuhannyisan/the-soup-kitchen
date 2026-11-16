@@ -24,5 +24,5 @@ test('reach uses floor distance and clear access, including both serving-pass si
   assert.equal(canUseEquipment({x:point.x+INTERACTION_REACH+.01,y:point.y},'pot','a'),false);
   assert.equal(canUseEquipment({x:5.35,y:1.25},'pot','a'),false,'standing in furniture cannot grant access');
   for(const side of equipmentApproaches('pass','pass'))assert.ok(canUseEquipment(side,'pass','pass'));
-  assert.equal(canUseEquipment({x:5.4,y:8.5},'station','3'),true,'customer frontage is now open');
+  assert.equal(canUseEquipment({x:5.4,y:8.5},'station','3'),false,'the restored stool blocks this standing position');
 });

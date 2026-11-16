@@ -1,6 +1,6 @@
 # Faster movement, open bowl frontage and held tools
 
-Movement is now 4 plan units per second, up from 3.22. The four stools directly in front of the bowls have been removed, opening an 8.4 by 1.3 plan-unit customer area. All eight dining tables and 32 dining places remain; the entire open floor stays connected.
+Movement remains 4 plan units per second, up from 3.22. The four individual stools directly in front of the bowls are restored to their reference positions at x = 3.6, 5.2, 6.8 and 8.4, y = 8.25. All eight dining tables remain, giving 36 total seating places. The counter aisle behind the stools and the entire open floor remain connected.
 
 ## Equip, then use
 
@@ -14,8 +14,10 @@ Movement is now 4 plan units per second, up from 3.22. The four stools directly 
 
 Ingredients use their existing artwork in the model's hand. The same utensil drawing appears either on its wall hook or in the hand, with filled ladles showing broth. Carried bowls show their soup, and rinsing shows a cloth. The carrying arm holds its pose while the player walks. Drops and pour streams start at the model's hand.
 
-The visible in-hand text readout has been replaced by the model artwork. A visually hidden description remains for assistive technology, alongside the Put down control and normal action feedback. Shared held-item descriptors keep model rendering and wall-hook availability synchronized. Cooking ripples and a pour stream provide action feedback without drawing duplicate floating utensils.
+The visible in-hand text readout has been replaced by the model artwork. A visually hidden description remains for assistive technology, alongside the Put down control and normal action feedback. Shared held-item descriptors keep model rendering and wall-hook availability synchronized.
+
+During stirring, the same equipped spatula moves around the active pot's soup. Its action layer renders after both pot graphics, steam and workstations, preventing the pot rim from hiding it. The ordinary hand copy is hidden only during this action; the wall hook remains empty. The spatula returns to normal hand rendering when the animation ends, equipment changes, range is lost or walking starts. Reduced motion keeps a visible stationary stirring pose. Cooking ripples and a pour stream remain as additional feedback.
 
 ## Verification
 
-Coverage includes equip-before-use, both pots using the same utensil, range guards, empty-ladle rejection, occupied-bowl protection, retained equipment after pouring, tool return, hand-state rendering, wall-hook visibility, customer-area clearance and whole-floor connectivity. Build and 70 automated checks pass. The existing preview-server test is blocked by loopback `EACCES`; browser and physical-device verification remain pending.
+Coverage includes equip-before-use, both pots using the same utensil, range guards, empty-ladle rejection, occupied-bowl protection, retained equipment after pouring, tool return, hand-state rendering, wall-hook visibility, stirring-tool layering, restored stool positions, counter-aisle clearance and whole-floor connectivity. Build and 72 automated checks pass. The existing preview-server test is blocked by loopback `EACCES`; browser and physical-device verification remain pending.
