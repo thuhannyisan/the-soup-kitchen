@@ -84,3 +84,25 @@ test('range checks remain active for held items, inventory selection, serving, r
   assert.equal(w.servedCount,0);assert.ok(w.stations[0].portion);assert.equal(interaction.hand,null);
   scene.player.position=equipmentApproaches('storage','pantry')[0];assert.ok(interaction.takeIngredient('carrot').ok);
 });
+
+test('two physical taps swap bins using the hand from before the first tap; cancellation discards the swap intent',()=>{
+  const {w,controls,interaction,button,fire}=setup(),bin=button('buffer','2');
+  const tap=()=>{fire(bin,'pointerdown');fire(bin,'pointerup');fire(bin,'click');};
+  interaction.takeIngredient('onion');tap();assert.equal(w.selectedIngredient,'carrot');assert.equal(w.buffer[1].ingredient,'carrot');
+  tap();assert.equal(w.buffer[0].ingredient,'carrot');assert.equal(w.buffer[1].ingredient,'onion');
+  interaction.takeIngredient('tomato');tap();controls.cancel();tap();assert.equal(w.buffer[1].ingredient,'onion');
+  assert.equal(w.buffer.filter(s=>s.ingredient==='onion').length,1);
+});
+
+test('Shift+Enter arranges a bin explicitly and all eight bin targets remain distinct at cooking zoom',()=>{
+  const {w,controls,interaction,button}=setup();interaction.takeIngredient('onion');
+  button('buffer','2').listeners.keydown({key:'Enter',shiftKey:true,preventDefault(){}});
+  assert.equal(w.buffer[0].ingredient,'carrot');assert.equal(w.buffer[1].ingredient,'onion');
+  assert.equal(controls.entries.filter(e=>e.kind==='buffer').length,8);
+  controls.position();
+  const bins=controls.entries.filter(e=>e.kind==='buffer');
+  for(const a of bins)for(const b of bins){if(a===b)continue;
+    const dx=Math.abs(a.position.x-b.position.x),dy=Math.abs(a.position.y-b.position.y);
+    assert.ok(dx>parseFloat(b.button.style.width)/2||dy>parseFloat(b.button.style.height)/2,'each bin center is outside neighboring hit regions');
+  }
+});

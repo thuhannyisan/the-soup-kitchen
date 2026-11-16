@@ -27,7 +27,7 @@ test('five reusable bowls accept snapshots from either pot and isolate garnishes
   assert.equal(w.selectStation('missing').ok,false);assert.equal(w.selectedStation,'5');
 });
 test('every ingredient has one storage category and buffer replacements require explicit intent',()=>{
-  const w=new KitchenWorkspace();assert.equal(w.buffer.length,4);
+  const w=new KitchenWorkspace();assert.equal(w.buffer.length,8);
   assert.equal(ingredients.filter(i=>i.storage==='pantry').length,25);assert.equal(ingredients.filter(i=>i.storage==='fridge').length,7);
   assert.equal(new Set(ingredients.map(i=>i.id)).size,ingredients.length);assert.equal(w.selectIngredient('missing').ok,false);
   assert.equal(w.useSlot('3').ok,false);assert.equal(w.stock('3').ok,false);

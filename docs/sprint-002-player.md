@@ -2,6 +2,10 @@
 
 The player is a small procedural placeholder with an apron, ground shadow, facing changes and walking legs. It starts inside the expanded kitchen. Its position and movement use the shared restaurant plan, so camera pan, zoom, resize and pixel density do not alter destinations.
 
+The prep rack now contains eight bins in two rows of four. The rack is deeper, with reachable working positions north of the back row and south of the front row. Every open floor cell remains connected. Bin hit regions follow their visible size; tapping a bin at a distant cooking zoom brings the camera closer before use.
+
+Tap a stocked bin to take its ingredient and replace the ingredient in hand without changing the rack. Tap an empty bin to stock it. Double tap the same bin within 350 ms to place the ingredient held before the first tap; if it already occupies a different bin, the contents swap. Moving it to an empty bin clears the old slot. Shift+Enter on a focused bin performs explicit placement. Slow taps, cancelled gestures, returning an item and other equipment actions discard the pending swap intent. Ingredient uniqueness is enforced in the shared stocking state, and proximity checks apply to each action.
+
 ## Controls
 
 - Tap or click open floor to walk. Tap again to replace the destination immediately.

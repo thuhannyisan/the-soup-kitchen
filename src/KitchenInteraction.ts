@@ -2,22 +2,27 @@ import {KitchenWorkspace,ingredientName} from './KitchenWorkspace.js';
 import type {Portion,Result} from './KitchenWorkspace.js';
 
 export const heatNames=['Off','Low','Medium','High'];
+export const BIN_DOUBLE_TAP_MS=350;
 type Hand={kind:'ladle';portion:Portion}|{kind:'bowl';station:string}|{kind:'rinse'}|null;
 const reply=(ok:boolean,message:string):Result=>({ok,message});
 /** Things in the player's hand belong to equipment, never to a remote control panel. */
 export class KitchenInteraction {
   hand:Hand=null;
+  lastBinTap:{id:string;time:number;ingredient:string|null;after:string|null;contents:string}|null=null;
   workspace:KitchenWorkspace;
   canUse:(kind:string,id:string)=>boolean;
   constructor(workspace:KitchenWorkspace,canUse:(kind:string,id:string)=>boolean=()=>true){this.workspace=workspace;this.canUse=canUse;}
   tooFar(){return reply(false,'Walk closer to this equipment before using it.');}
-  putDown(){this.hand=null;this.workspace.selectedIngredient=null;return reply(true,'Hands free. Tools returned to their places.');}
+  cancelBinTap(){this.lastBinTap=null;}
+  putDown(){this.cancelBinTap();this.hand=null;this.workspace.selectedIngredient=null;return reply(true,'Hands free. Tools returned to their places.');}
   takeIngredient(id:string,source?:{kind:string;id:string}){
+    this.cancelBinTap();
     const target=source||(this.workspace.openStorage?{kind:'storage',id:this.workspace.openStorage}:null);
     if(target&&!this.canUse(target.kind,target.id))return this.tooFar();
     const res=this.workspace.selectIngredient(id);if(res.ok)this.hand=null;return res;
   }
   turnHeat(id:string,value:number){
+    this.cancelBinTap();
     const pot=this.workspace.pots.find(p=>p.id===id);
     if(!pot)return reply(false,'Choose a burner.');
     if(!this.canUse('knob',id))return this.tooFar();
@@ -25,6 +30,7 @@ export class KitchenInteraction {
     return reply(true,`${pot.label} burner: ${heatNames[pot.state.heat]}.`);
   }
   scoop(id:string){
+    this.cancelBinTap();
     if(!this.canUse('ladle',id))return this.tooFar();
     const w=this.workspace,p=w.pots.find(p=>p.id===id);
     if(!p?.state.items.length)return reply(false,'Add an ingredient to this pot before scooping.');
@@ -34,6 +40,7 @@ export class KitchenInteraction {
     return reply(true,`Ladle filled from ${p.label}. Tap an empty clay bowl to pour.`);
   }
   touchBowl(id:string){
+    this.cancelBinTap();
     if(!this.canUse('station',id))return this.tooFar();
     const w=this.workspace;w.selectStation(id);const bowl=w.activeStation;
     if(this.hand?.kind==='ladle'){
@@ -48,22 +55,41 @@ export class KitchenInteraction {
     this.hand={kind:'bowl',station:id};return reply(true,`Carrying bowl ${id}. Tap the serving pass to send it out.`);
   }
   deliver(){
+    this.cancelBinTap();
     if(!this.canUse('pass','pass'))return this.tooFar();
     if(this.hand?.kind!=='bowl')return reply(false,'Pick up a filled clay bowl, then bring it to the serving pass.');
     this.workspace.selectStation(this.hand.station);const res=this.workspace.serve();
     if(res.ok){this.hand=null;return reply(true,`Bowl sent to the serving pass. ${this.workspace.servedCount} served.`);}return res;
   }
   sink(){
+    this.cancelBinTap();
     if(!this.canUse('sink','sink'))return this.tooFar();
     if(this.hand?.kind==='bowl'){this.workspace.selectStation(this.hand.station);this.workspace.clearStation();this.hand=null;return reply(true,'Bowl rinsed and returned to the counter.');}
     this.workspace.selectedIngredient=null;this.hand={kind:'rinse'};return reply(true,'Rinse ready. Tap the pot or bowl you want to empty. Escape puts it down.');
   }
-  stock(id:string){
-    if(!this.canUse('buffer',id))return this.tooFar();
+  stock(id:string,time=performance.now()){
+    if(!this.canUse('buffer',id)){this.cancelBinTap();return this.tooFar();}
     const w=this.workspace,slot=w.buffer.find(s=>s.id===id);
+    if(!slot){this.cancelBinTap();return reply(false,'Choose a prep bin.');}
+    const pending=this.lastBinTap;this.cancelBinTap();
+    if(pending&&pending.id===id&&time>=pending.time&&time-pending.time<=BIN_DOUBLE_TAP_MS&&pending.after===w.selectedIngredient&&pending.contents===JSON.stringify(w.buffer)&&!this.hand){
+      return this.placeInBin(id,pending.ingredient);
+    }
     if(this.hand?.kind==='rinse'){this.hand=null;return w.clearSlot(id);}
-    if(w.selectedIngredient&&slot?.ingredient!==w.selectedIngredient)return w.stock(id,true);
-    const res=w.useSlot(id);if(res.ok)this.hand=null;return res;
+    const ingredient=w.selectedIngredient;
+    // A normal tap always takes from an occupied bin, even with another ingredient in hand.
+    const res=slot.ingredient?w.useSlot(id):w.stock(id);
+    if(res.ok){this.hand=null;this.lastBinTap={id,time,ingredient,after:w.selectedIngredient,contents:JSON.stringify(w.buffer)};}
+    return res;
+  }
+  placeInBin(id:string,ingredient=this.workspace.selectedIngredient){
+    this.cancelBinTap();
+    if(!this.canUse('buffer',id))return this.tooFar();
+    if(!this.workspace.buffer.some(slot=>slot.id===id))return reply(false,'Choose a prep bin.');
+    if(!ingredient)return reply(false,'Hold an ingredient, then double tap a bin to place or swap it.');
+    if(this.hand)return reply(false,'Put down the tool or bowl before arranging ingredients.');
+    const res=this.workspace.selectIngredient(ingredient);if(!res.ok)return res;
+    return this.workspace.stock(id,true);
   }
   describe(){
     if(this.hand?.kind==='ladle')return `Ladle · ${this.hand.portion.source} → empty bowl`;

@@ -20,8 +20,8 @@ test('every equipment type has reachable working positions and rejects remote in
 
 test('reach uses floor distance and clear access, including both serving-pass sides',()=>{
   const point=equipmentApproaches('pot','a')[0];
-  assert.ok(canUseEquipment({x:point.x,y:point.y+INTERACTION_REACH},'pot','a'));
-  assert.equal(canUseEquipment({x:point.x,y:point.y+INTERACTION_REACH+.01},'pot','a'),false);
+  assert.ok(canUseEquipment({x:point.x+INTERACTION_REACH,y:point.y},'pot','a'));
+  assert.equal(canUseEquipment({x:point.x+INTERACTION_REACH+.01,y:point.y},'pot','a'),false);
   assert.equal(canUseEquipment({x:5.35,y:1.25},'pot','a'),false,'standing in furniture cannot grant access');
   for(const side of equipmentApproaches('pass','pass'))assert.ok(canUseEquipment(side,'pass','pass'));
   assert.equal(canUseEquipment({x:5.4,y:8.5},'station','3'),false,'stools block the approach');

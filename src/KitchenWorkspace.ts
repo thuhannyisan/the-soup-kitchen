@@ -43,8 +43,11 @@ export class KitchenWorkspace {
   stock(slotId:string,replace=false){
     const slot=this.buffer.find(s=>s.id===slotId),id=this.selectedIngredient;
     if(!slot||!id||!ingredients.some(i=>i.id===id))return result(false,'Select an ingredient from storage first.');
-    if(slot.ingredient&&slot.ingredient!==id&&!replace)return result(false,'This bin is occupied. Use Replace explicitly, or clear it first.');
-    slot.ingredient=id;return result(true,`Bin ${slotId} stocked with ${ingredientName(id)}. Unlimited prototype refills.`);
+    if(slot.ingredient&&slot.ingredient!==id&&!replace)return result(false,'Tap to take this ingredient. Double tap to place or swap the ingredient you were holding.');
+    const source=this.buffer.find(s=>s.id!==slotId&&s.ingredient===id),previous=slot.ingredient;
+    if(source)source.ingredient=previous;
+    slot.ingredient=id;
+    return result(true,source?previous?`Swapped bins ${source.id} and ${slotId}.`:`Moved ${ingredientName(id)} from bin ${source.id} to bin ${slotId}.`:`Bin ${slotId} stocked with ${ingredientName(id)}. Unlimited prototype refills.`);
   }
   clearSlot(slotId:string){const s=this.buffer.find(s=>s.id===slotId);if(!s)return result(false,'Unknown bin.');s.ingredient=null;return result(true,`Bin ${slotId} cleared.`)}
   useSlot(slotId:string){const s=this.buffer.find(s=>s.id===slotId);return s?.ingredient?this.selectIngredient(s.ingredient):result(false,'This bin is empty. Choose an ingredient in storage, then Stock this bin.')}
