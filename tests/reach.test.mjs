@@ -18,11 +18,15 @@ test('every equipment type has reachable working positions and rejects remote in
   assert.equal(canUseEquipment({x:6,y:3},'pot','unknown'),false);
 });
 
-test('reach uses floor distance and clear access, including both serving-pass sides',()=>{
+test('reach uses floor distance and clear access from the kitchen working side',()=>{
   const point=equipmentApproaches('pot','a')[0];
   assert.ok(canUseEquipment({x:point.x+INTERACTION_REACH,y:point.y},'pot','a'));
   assert.equal(canUseEquipment({x:point.x+INTERACTION_REACH+.01,y:point.y},'pot','a'),false);
   assert.equal(canUseEquipment({x:5.35,y:1.25},'pot','a'),false,'standing in furniture cannot grant access');
   for(const side of equipmentApproaches('pass','pass'))assert.ok(canUseEquipment(side,'pass','pass'));
-  assert.equal(canUseEquipment({x:5.4,y:8.5},'station','3'),false,'the restored stool blocks this standing position');
+  assert.equal(equipmentApproaches('pass','pass').length,1);
+  for(const bowl of FINISHING_STATIONS){
+    assert.deepEqual(equipmentApproaches('station',bowl.id),[bowl.approach]);
+    assert.equal(canUseEquipment({x:bowl.x,y:9.55},'station',bowl.id),false,'a customer seat cannot manipulate kitchen bowls');
+  }
 });

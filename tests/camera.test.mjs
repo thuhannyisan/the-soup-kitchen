@@ -41,5 +41,5 @@ test('dining props and the connecting aisle remain within the same floor polygon
   };
   for(const p of [...restaurantLayout.props,...restaurantLayout.aisle])assert.ok(inside(planToWorld(p)),`outside floor: ${p.id||JSON.stringify(p)}`);
   assert.equal(restaurantLayout.props.filter(p=>p.kind==='table').length,8);
-  assert.equal(restaurantLayout.props.filter(p=>p.kind==='chair').length,26);
+  assert.equal(restaurantLayout.props.filter(p=>p.kind==='chair').length,30);
 });

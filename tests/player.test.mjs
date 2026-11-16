@@ -18,7 +18,7 @@ test('every open floor cell belongs to one connected restaurant, with all seat a
   for(const [name,p] of [
     ...Object.entries(anchors),...seats.map(s=>[s.id,s.approach]),
     ...FINISHING_STATIONS.map(s=>['bowl '+s.id,s.approach]),...BUFFER_SLOTS.map(s=>['bin '+s.id,s.approach]),
-    ['far dining corner',{x:25.5,y:13.5}],['far booth corner',{x:25.5,y:.5}],['left dining corner',{x:.5,y:13.5}]
+    ['far dining corner',{x:25.5,y:ROOM.depth-.5}],['far booth corner',{x:25.5,y:.5}],['left dining corner',{x:.5,y:ROOM.depth-.5}]
   ]){const route=navigation.path(spawn,p);assertSafe(route);assert.deepEqual(route.at(-1),p,name);}
 });
 
@@ -27,7 +27,7 @@ test('routes detour around counters, the range and dining tables without cutting
   assert.equal(clearWalk(spawn,destination),false);assertSafe(route);
   assert.ok(length(route)>Math.hypot(destination.x-spawn.x,destination.y-spawn.y));
   assert.equal(clearWalk({x:4,y:6.1},{x:4,y:8.9}),false,'finishing counter blocks a straight walk');
-  assert.equal(clearWalk({x:2,y:11.6},{x:5,y:11.6}),false,'table cannot be walked through');
+  assert.equal(clearWalk({x:2,y:13.6},{x:5,y:13.6}),false,'table cannot be walked through');
   for(const p of props.filter(p=>p.solid))assert.equal(clearWalk(p,p),false,p.id);
 });
 
@@ -38,7 +38,7 @@ test('blocked destinations resolve to nearby floor; outside and invalid taps are
 });
 
 test('player stays collision-free for a complete restaurant crossing and accepts a new destination mid-walk',()=>{
-  const player=new Player();assert.ok(player.moveTo({x:25.5,y:13.5}));
+  const player=new Player();assert.ok(player.moveTo({x:25.5,y:ROOM.depth-.5}));
   for(let i=0;i<60;i++)player.update(1/60);
   assert.notDeepEqual(player.position,spawn);assert.ok(player.moving);
   const before={...player.position};assert.equal(player.moveTo({x:-1,y:1}),false);assert.deepEqual(player.position,before);assert.ok(player.moving);
@@ -79,6 +79,6 @@ test('wide furniture occludes a player behind it, while the player stands in fro
   const render=position=>{order.length=0;restaurant.draw({}, {position,draw:()=>order.push('player'),drawRoute:()=>{}});};
   render(anchors.rangeApproach);assert.ok(order.indexOf('range')<order.indexOf('player'));
   render(spawn);assert.ok(order.indexOf('counter-front')>order.indexOf('player'));
-  render({x:4.9,y:12.4});assert.ok(order.indexOf('regular-1')<order.indexOf('player'));
-  render({x:2.6,y:10.1});assert.ok(order.indexOf('regular-1')>order.indexOf('player'));
+  render({x:4.9,y:14.4});assert.ok(order.indexOf('regular-1')<order.indexOf('player'));
+  render({x:2.6,y:12.1});assert.ok(order.indexOf('regular-1')>order.indexOf('player'));
 });

@@ -53,17 +53,17 @@ export class Restaurant {
       const layer=this.layers.get(prop.id)!;c.drawImage(layer.image,layer.x,layer.y);
   }
   drawStatic(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,includeProps=true){
-    this.rect(c,{x:13,y:7,width:26,depth:14},0,'#777e63','#b4aa80');
-    this.rect(c,{x:5.5,y:3.55,width:11,depth:7.1},.1,'#636f5c');
-    for(let x=0;x<=26;x+=1)this.line(c,{x,y:0},{x,y:14},0,'#cad0a622',1);
-    for(let y=0;y<=14;y+=1)this.line(c,{x:0,y},{x:26,y},0,'#243d2a33',1);
+    this.rect(c,{x:ROOM.width/2,y:ROOM.depth/2,width:ROOM.width,depth:ROOM.depth},0,'#777e63','#b4aa80');
+    this.rect(c,{x:5.5,y:3.8,width:11,depth:7.6},.1,'#636f5c');
+    for(let x=0;x<=ROOM.width;x+=1)this.line(c,{x,y:0},{x,y:ROOM.depth},0,'#cad0a622',1);
+    for(let y=0;y<=ROOM.depth;y+=1)this.line(c,{x:0,y},{x:ROOM.width,y},0,'#243d2a33',1);
     // Full rear walls, low cutaway near walls. Entrance is a real gap in the north wall.
     this.box(c,{x:5.9,y:-.15,width:11.8,depth:.3},ROOM.wallHeight,'#7f8b70','#465c4c');
     this.box(c,{x:20.1,y:-.15,width:11.8,depth:.3},ROOM.wallHeight,'#7f8b70','#465c4c');
-    this.box(c,{x:-.15,y:7,width:.3,depth:14},ROOM.wallHeight,'#7f8b70','#50634e');
+    this.box(c,{x:-.15,y:ROOM.depth/2,width:.3,depth:ROOM.depth},ROOM.wallHeight,'#7f8b70','#50634e');
     for(const w of windows){
       const near=w.edge==='east'||w.edge==='south';
-      const a=w.edge==='north'?{x:w.at-w.span/2,y:0}:w.edge==='west'?{x:0,y:w.at-w.span/2}:w.edge==='south'?{x:w.at-w.span/2,y:14}:{x:26,y:w.at-w.span/2};
+      const a=w.edge==='north'?{x:w.at-w.span/2,y:0}:w.edge==='west'?{x:0,y:w.at-w.span/2}:w.edge==='south'?{x:w.at-w.span/2,y:ROOM.depth}:{x:ROOM.width,y:w.at-w.span/2};
       const b=w.edge==='north'||w.edge==='south'?{x:a.x+w.span,y:a.y}:{x:a.x,y:a.y+w.span};
       this.polygon(c,[planToWorld(a,near?9:57),planToWorld(b,near?9:57),planToWorld(b,near?40:118),planToWorld(a,near?40:118)],'#a5b69b','#d7ceb0');
       const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
@@ -76,8 +76,8 @@ export class Restaurant {
     this.label(c,'ENTRANCE',13,1.3);
     this.label(c,'KITCHEN ACCESS',11.5,6.1);
     if(includeProps)for(const p of this.sortedProps)this.drawProp(c,p);
-    this.line(c,{x:0,y:14},{x:26,y:14},4,'#b3a781',6);this.line(c,{x:26,y:0},{x:26,y:14},4,'#b3a781',6);
-    this.label(c,'DINING',12.8,13.75);
+    this.line(c,{x:0,y:ROOM.depth},{x:ROOM.width,y:ROOM.depth},4,'#b3a781',6);this.line(c,{x:ROOM.width,y:0},{x:ROOM.width,y:ROOM.depth},4,'#b3a781',6);
+    this.label(c,'DINING',12.8,ROOM.depth-.25);
   }
   drawProp(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,p:PlanProp){
     const r:PlanRect={x:p.x,y:p.y,width:p.width,depth:p.depth};
@@ -87,9 +87,10 @@ export class Restaurant {
       this.label(c,'SPICES',p.x,p.y,p.height+5);return;
     }
     this.rect(c,{...r,width:r.width+.18,depth:r.depth+.18},1,'#21332635');
-    if(p.kind==='table'){
+    if(p.kind==='table'||p.kind==='dining-counter'){
       for(const dx of [-p.width*.36,p.width*.36])for(const dy of [-p.depth*.32,p.depth*.32])this.box(c,{x:p.x+dx,y:p.y+dy,width:.12,depth:.12},p.height,'#87704b','#4c4834');
-      this.box(c,r,p.height,'#b29460','#705c3d',p.height-6);
+      this.box(c,r,p.height,p.kind==='dining-counter'?'#c5a472':'#b29460','#705c3d',p.height-6);
+      if(p.kind==='dining-counter')for(const x of [4.4,6,7.6])this.line(c,{x,y:p.y-p.depth/2+.08},{x,y:p.y+p.depth/2-.08},p.height+.1,'#8c704c66',1);
       if(p.communal)this.rect(c,{...r,width:p.width-.5,depth:.25},p.height+.5,'#9ca782');
       return;
     }
@@ -104,7 +105,7 @@ export class Restaurant {
       }return;
     }
     if(p.kind==='hood'){this.box(c,r,p.height,'#9ca28a','#657460',p.height-25);return}
-    this.box(c,r,p.height,p.kind==='fridge'?'#9ba795':p.kind==='counter'?'#b09c73':p.kind==='heater'?'#5e6d60':'#a9afa0',p.kind==='counter'?'#69785a':'#657561');
+    this.box(c,r,p.height,p.id==='counter-front'?'#a8afa0':p.kind==='fridge'?'#9ba795':p.kind==='counter'?'#b09c73':p.kind==='heater'?'#5e6d60':'#a9afa0',p.kind==='counter'?'#69785a':'#657561');
     if(p.kind==='range')for(const dx of [-1.15,1.15]){
       const q=planToWorld({x:p.x+dx,y:p.y},p.height+1);c.fillStyle='#2e4335';c.beginPath();c.ellipse(q.x,q.y,22,10,0,0,Math.PI*2);c.fill();
     }
