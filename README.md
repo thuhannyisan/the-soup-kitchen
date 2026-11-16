@@ -2,6 +2,8 @@
 
 ## Latest increment: tap-to-move player
 
+Movement speed is now **3.22 plan units/second**, 15% faster than 2.8. Equipment can only be used nearby. Tapping distant equipment walks the model to an accessible working position; tap again on arrival to use it. Distant controls appear dimmed. Proximity is enforced for storage, ingredients, burners, utensils, bowls, sink and serving, including drag destinations and burner keyboard controls. Carry ingredients, ladles or bowls between workstations by walking.
+
 A simple animated player now walks around the entire restaurant. Tap or click open floor to set a destination; tap again to change it while walking. A route and floor marker show the destination. The player routes around furniture and stays inside the room. All open navigation cells form one connected area, including the kitchen, booths and dining aisles.
 
 The kitchen is 1.5 plan units deeper, with more space between the stove, prep bins and finishing counter. The existing two pots, five finishing bowls, four prep bins, three storage inventories and all 36 planned seats remain. Dragging floor still pans; wheel/pinch zoom still works. The camera keeps a walking player in view unless you manually pan or choose a camera preset. **Player** brings the camera back. With the canvas focused, W/A/S/D choose nearby destinations and Space stops walking.
@@ -110,7 +112,7 @@ The brief provisionally selected Phaser. Registry DNS failed in the available en
 
 ## Verification and limitations
 
-- Current player increment: build and 47 automated checks pass, including whole-floor connectivity and movement/input regressions. The preview-server integration check fails with loopback `EACCES` in this execution environment. The updated browser preview could not be reached, so visual and physical-touch verification remain pending. See the player notes above.
+- Current player increment: build and 52 automated checks pass, including whole-floor connectivity, proximity guards and movement/input regressions. The preview-server integration check fails with loopback `EACCES` in this execution environment. The updated browser preview could not be reached, so visual and physical-touch verification remain pending. See the player notes above.
 - Build passed on Node 24.19.0.
 - Automated tests cover camera transforms, seating counts, footprint overlaps, clearance connectivity, cooking, pointer gestures, heat and offline packaging. `npm test` rebuilds first.
 - Additional renderer and packaging tests cover asset loading, animation calls, reset, desktop/mobile hit coordinates, and standalone script syntax.

@@ -8,6 +8,7 @@ const binContents=BUFFER_SLOTS.map((s,i)=>({id:['onion','carrot',null,'herbs'][i
 import {COOKING_POSITION} from '../dist/src/RestaurantLayout.js';
 import {STORAGE_UNITS,FINISHING_STATIONS} from '../dist/src/RestaurantLayout.js';
 import {planToWorld} from '../dist/src/IsoGeometry.js';
+import {equipmentApproaches} from '../dist/src/EquipmentReach.js';
 
 async function makeScene(width=1200,height=690){
   const calls=[],listeners={},events=[];
@@ -26,6 +27,7 @@ async function makeScene(width=1200,height=690){
   globalThis.devicePixelRatio=2;globalThis.requestAnimationFrame=()=>0;
   const {KitchenScene}=await import('../dist/src/KitchenScene.js');
   const workspace=new KitchenWorkspace(),scene=new KitchenScene(workspace,event=>events.push(event));
+  scene.player.position={x:5.7,y:3.05};
   const state=workspace.activePot.state;
   const select=state.select.bind(state);state.select=id=>{select(id);workspace.selectIngredient(id)};
   await new Promise(resolve=>setImmediate(resolve));
@@ -108,6 +110,7 @@ test('drops, heat, stirring and reset remain independent on both burners',async(
   const {scene,listeners,point,food,pot}=await makeScene(390,527);
   const w=scene.workspace,other=MAIN_POTS[1].position;
   listeners.pointerdown(food('onion'));listeners.pointermove(pot());listeners.pointerup(pot());
+  scene.player.position={x:6.925,y:3.05};
   listeners.pointerdown(food('carrot'));listeners.pointermove(point(other.x,other.y));listeners.pointerup(point(other.x,other.y));
   assert.deepEqual(w.pots[0].state.items,['onion']);assert.deepEqual(w.pots[1].state.items,['carrot']);
   assert.equal(w.selectedPot,'b');scene.stir();assert.equal(scene.effects.get('a').stirUntil,0);
@@ -120,7 +123,8 @@ test('drops, heat, stirring and reset remain independent on both burners',async(
 test('physical storage and bowls select without panning or adding ingredients',async()=>{
   const {scene,listeners,point}=await makeScene();const w=scene.workspace;
   const offset=scene.offsetX;
-  for(const unit of STORAGE_UNITS){const p=point(unit.position.x,unit.position.y);listeners.pointerdown(p);listeners.pointerup(p);assert.equal(w.openStorage,unit.id)}
+  for(const unit of STORAGE_UNITS){scene.player.position=equipmentApproaches('storage',unit.id)[0];const p=point(unit.position.x,unit.position.y);listeners.pointerdown(p);listeners.pointerup(p);assert.equal(w.openStorage,unit.id)}
+  scene.player.position=equipmentApproaches('station','5')[0];
   const s=FINISHING_STATIONS[4],p=point(s.position.x,s.position.y);listeners.pointerdown(p);listeners.pointerup(p);
   assert.equal(w.selectedStation,'5');assert.equal(scene.offsetX,offset);assert.equal(w.activePot.state.items.length,0);
   scene.externalDrag=true;listeners.pointerdown(point(1300,900));assert.equal(scene.gesture.active,null);
@@ -140,7 +144,20 @@ test('floor taps walk in plan coordinates after pan/zoom; drags, pinches and can
   const second={...tap,pointerId:2,clientX:tap.clientX+60};
   listeners.pointerdown(tap);listeners.pointerdown(second);listeners.pointermove({...second,clientX:second.clientX+30});listeners.pointerup(second);listeners.pointerup(tap);
   assert.equal(JSON.stringify(scene.player.route),route);
-  listeners.pointerdown(food('onion'));listeners.pointerup(food('onion'));assert.equal(JSON.stringify(scene.player.route),route);
+  scene.player.position={x:5.7,y:3.05};listeners.pointerdown(food('onion'));listeners.pointerup(food('onion'));assert.equal(scene.player.moving,false);
+});
+
+test('distant canvas equipment taps walk closer without interacting; nearby taps work after arrival',async()=>{
+  const {scene,listeners,point,state,events}=await makeScene();
+  scene.player.position={x:18,y:10};scene.workspace.selectIngredient('onion');
+  assert.equal(scene.addIngredient(),false);scene.stir();assert.equal(scene.stirUntil,0);assert.deepEqual(state.items,[]);
+  const unit=STORAGE_UNITS.find(p=>p.id==='pantry'),tap=point(unit.position.x,unit.position.y);
+  listeners.pointerdown(tap);listeners.pointerup(tap);
+  assert.equal(scene.workspace.openStorage,null);assert.ok(scene.player.moving);
+  for(let i=0;i<3000&&scene.player.moving;i++)scene.player.update(1/60);
+  assert.ok(scene.canUseEquipment('storage','pantry'));
+  listeners.pointerdown(tap);listeners.pointerup(tap);assert.equal(scene.workspace.openStorage,'pantry');
+  assert.ok(events.some(e=>e.message?.includes('Walking closer')));
 });
 
 test('keyboard walking and stop work without changing cooking or requiring a pointer',async()=>{

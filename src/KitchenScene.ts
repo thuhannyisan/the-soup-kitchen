@@ -8,6 +8,7 @@ import {COOKING_POSITION,MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS,STORAGE_UNITS
 import {KitchenWorkspace} from './KitchenWorkspace.js';
 import {Player} from './Player.js';
 import {planToWorld,worldToPlan} from './IsoGeometry.js';
+import {canUseEquipment,equipmentApproaches} from './EquipmentReach.js';
 import type {WorldPoint} from './worldTypes.js';
 
 type Point = WorldPoint;
@@ -130,6 +131,7 @@ export class KitchenScene {
       this.camera.stop();this.pointers.set(ev.pointerId,screen(ev));
       const p = this.worldPoint(ev.clientX,ev.clientY);
       const target=workstationAt(p,this.zoom);
+      if(target&&!this.requireNearby(target.kind,target.id)){this.pointers.delete(ev.pointerId);this.approachEquipment(target.kind,target.id);return;}
       const food=target?.kind==='buffer'?this.workspace.buffer.find(s=>s.id===target.id)?.ingredient:null;
       const id=food?`food:${food}`:target?`${target.kind}:${target.id}`:'pan';
       if (!this.gesture.begin(ev.pointerId,id,ev.clientX,ev.clientY)) return;
@@ -151,7 +153,7 @@ export class KitchenScene {
       if(a?.id==='pan' && a.dragged && previous){this.followPlayer=false;this.camera.pan(current.x-previous.x,current.y-previous.y);return}
       if (a?.id.startsWith('food:') && a.dragged) {
         this.held = {id:a.id.slice(5),point:p};
-        this.dropTargetPot=potAt(p)?.id||null;this.dropTarget=!!this.dropTargetPot;
+        const target=potAt(p);this.dropTargetPot=target&&this.canUseEquipment('pot',target.id)?target.id:null;this.dropTarget=!!this.dropTargetPot;
       }
     });
     this.canvas.addEventListener('pointerup',ev=>{
@@ -171,6 +173,7 @@ export class KitchenScene {
         this.movePlayer(worldToPlan(p));
       }else if(!a.dragged&&a.id!=='pan'){
         const [kind,id]=a.id.split(':');let res;
+        if(!this.requireNearby(kind,id)){if(this.canvas.hasPointerCapture(ev.pointerId))this.canvas.releasePointerCapture(ev.pointerId);return;}
         if(kind==='pot')res=this.workspace.selectPot(id);
         if(kind==='storage')res=this.workspace.storage(id as 'pantry'|'fridge'|'cupboard');
         if(kind==='station')res=this.workspace.selectStation(id);
@@ -213,6 +216,22 @@ export class KitchenScene {
     else this.changed({kind:'notice',message:'Choose reachable floor inside the restaurant.'});
     return accepted;
   }
+  canUseEquipment(kind:string,id:string){return canUseEquipment(this.player.position,kind,id);}
+  requireNearby(kind:string,id:string){
+    if(this.canUseEquipment(kind,id)){this.player.stop();return true;}
+    this.changed({kind:'notice',message:'Walk closer to this equipment before using it.'});return false;
+  }
+  approachEquipment(kind:string,id:string){
+    let best:Point|null=null,distance=Infinity;
+    for(const point of equipmentApproaches(kind,id)){
+      const route=this.player.navigation.path(this.player.position,point);if(!route)continue;
+      let from=this.player.position,total=0;
+      for(const step of route){total+=Math.hypot(step.x-from.x,step.y-from.y);from=step;}
+      if(total<distance){best=point;distance=total;}
+    }
+    if(best&&this.movePlayer(best))this.changed({kind:'notice',message:'Walking closer. Tap the equipment again when you arrive to use it.'});
+    return !!best;
+  }
   showPlayer(){this.followPlayer=true;this.camera.view='free';this.camera.focus(planToWorld(this.player.position,35),Math.max(this.zoom,.65));}
   zoomBy(factor:number){this.followPlayer=false;this.camera.zoomAt(factor,{x:this.width/2,y:this.height/2})}
   ensureKitchen(){
@@ -222,6 +241,7 @@ export class KitchenScene {
 
   addIngredient(from?:Point,potId=this.workspace.selectedPot) {
     if(!this.ready)return false;
+    if(!this.requireNearby('pot',potId))return false;
     const res=this.workspace.addToPot(potId);
     if(!res.ok){this.changed({kind:'notice',message:res.message});return false}
     const id=this.workspace.selectedIngredient!,state=this.state,n=state.items.length;
@@ -229,7 +249,7 @@ export class KitchenScene {
     this.drops.push({id,start:this.time,from:worldToCooking(from||{x:source.x,y:source.y-25},potId),to:{x:POT.x+Math.sin(n*2.4)*30,y:POT.y+Math.cos(n*2.4)*6},revision:state.revision});
     this.changed({kind:'added',id,message:res.message});return true;
   }
-  stir(){this.stirUntil=this.time+3200;this.changed({kind:'stirred',message:`Stirring ${this.workspace.activePot.label}.`})}
+  stir(){if(!this.requireNearby('spoon',this.workspace.selectedPot))return;this.stirUntil=this.time+3200;this.changed({kind:'stirred',message:`Stirring ${this.workspace.activePot.label}.`})}
   pour(source:string,stationId:string){
     const pot=MAIN_POTS.find(p=>p.label===source)!,station=FINISHING_STATIONS.find(s=>s.id===stationId)!;
     this.pourEffect={from:pot.position,to:station.position,start:this.time};

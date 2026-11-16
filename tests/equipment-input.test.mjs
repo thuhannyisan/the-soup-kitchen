@@ -4,6 +4,7 @@ import {KitchenWorkspace} from '../dist/src/KitchenWorkspace.js';
 import {KitchenInteraction} from '../dist/src/KitchenInteraction.js';
 import {EquipmentControls} from '../dist/src/EquipmentControls.js';
 import {MAIN_POTS,FINISHING_STATIONS} from '../dist/src/RestaurantLayout.js';
+import {canUseEquipment,equipmentApproaches} from '../dist/src/EquipmentReach.js';
 
 function setup(){
   class Button {
@@ -13,23 +14,30 @@ function setup(){
     getBoundingClientRect(){return {left:0,top:0,width:44,height:44};}
   }
   const nodes=new Map();globalThis.document={createElement:()=>new Button(),getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Button());return nodes.get(id);}};
-  const w=new KitchenWorkspace(),interaction=new KitchenInteraction(w);
+  const w=new KitchenWorkspace(),interaction=new KitchenInteraction(w,(kind,id)=>scene.requireNearby(kind,id));
   const scene={workspace:w,ready:true,zoom:1,width:1200,height:800,externalDrag:false,gesture:{active:null},pinch:null,
+    player:{position:{x:5.7,y:3.05}},approaches:[],
+    canUseEquipment(kind,id){return canUseEquipment(this.player.position,kind,id);},
+    requireNearby(kind,id){return this.canUseEquipment(kind,id);},
+    approachEquipment(kind,id){this.approaches.push({kind,id});},
     camera:{stop(){},worldToScreen:p=>p,focus(){}},canvas:{getBoundingClientRect:()=>({left:0,top:0})},
-    worldPoint:(x,y)=>({x,y}),addIngredient:(_,id)=>w.addToPot(id),stir(){},pour(){},reset(){}};
+    worldPoint:(x,y)=>({x,y}),addIngredient:(_,id)=>scene.requireNearby('pot',id)&&w.addToPot(id),stir(){},pour(){},reset(){}};
   const controls=new EquipmentControls(scene,interaction,()=>{});
   const button=(kind,id)=>controls.entries.find(e=>e.kind===kind&&e.id===id).button;
   const fire=(b,event,x=22,y=22,pointerId=1)=>b.listeners[event]({clientX:x,clientY:y,pointerId,button:0,preventDefault(){}});
   return {w,scene,controls,interaction,button,fire};
 }
 
-test('physical bin and ladle drags commit once; the synthetic click cannot trigger another action',()=>{
-  const {w,button,fire}=setup(),bin=button('buffer','1'),pot=MAIN_POTS[1].position;
+test('nearby drags commit once; a ladle cannot pour remotely and can be carried to a nearby bowl',()=>{
+  const {w,scene,controls,interaction,button,fire}=setup(),bin=button('buffer','2'),pot=MAIN_POTS[1].position;
+  scene.player.position={x:6.925,y:3.05};
   fire(bin,'pointerdown');fire(bin,'pointermove',pot.x,pot.y);fire(bin,'pointerup',pot.x,pot.y);fire(bin,'click');
-  assert.deepEqual(w.pots[1].state.items,['onion']);assert.deepEqual(w.pots[0].state.items,[]);
+  assert.deepEqual(w.pots[1].state.items,['carrot']);assert.deepEqual(w.pots[0].state.items,[]);
   const ladle=button('ladle','b'),bowl=FINISHING_STATIONS[3].position;
   fire(ladle,'pointerdown');fire(ladle,'pointermove',bowl.x,bowl.y);fire(ladle,'pointerup',bowl.x,bowl.y);fire(ladle,'click');
-  assert.deepEqual(w.stations[3].portion.items,['onion']);assert.equal(w.stations[3].portion.source,'Pot B');
+  assert.equal(w.stations[3].portion,null);assert.equal(interaction.hand.kind,'ladle');
+  scene.player.position=equipmentApproaches('station','4')[0];controls.activate('station','4');
+  assert.deepEqual(w.stations[3].portion.items,['carrot']);assert.equal(w.stations[3].portion.source,'Pot B');
 });
 
 test('cancelled equipment drag releases ownership and secondary pointers cannot cook',()=>{
@@ -43,9 +51,36 @@ test('cancelled equipment drag releases ownership and secondary pointers cannot 
 });
 
 test('circular knob movement follows its pointer and does not advance a second time on release',()=>{
-  const {w,button,fire}=setup(),knob=button('knob','b');
+  const {w,scene,button,fire}=setup(),knob=button('knob','b');scene.player.position=equipmentApproaches('knob','b')[0];
   fire(knob,'pointerdown');fire(knob,'pointermove',40,40);fire(knob,'pointerup',40,40);fire(knob,'click');
   assert.equal(w.pots[1].state.heat,3);assert.equal(w.pots[0].state.heat,1);
   fire(knob,'pointerdown');fire(knob,'pointermove',4,40);fire(knob,'pointerup',4,40);fire(knob,'click');
   assert.equal(w.pots[1].state.heat,0);
+});
+
+test('distant clicks, drags and keyboard controls cannot change equipment or open storage',()=>{
+  const {w,scene,controls,interaction,button,fire}=setup();scene.player.position={x:18,y:10};
+  w.selectIngredient('onion');w.addToPot('a');interaction.hand={kind:'bowl',station:'1'};
+  const before=JSON.stringify(w),hand=JSON.stringify(interaction.hand);
+  for(const entry of controls.entries){
+    controls.activate(entry.kind,entry.id);
+    fire(entry.button,'pointerdown');fire(entry.button,'pointermove',500,300);fire(entry.button,'pointerup',500,300);fire(entry.button,'click');
+  }
+  const knob=button('knob','a');knob.listeners.keydown({key:'End',preventDefault(){}});
+  assert.equal(JSON.stringify(w),before);assert.equal(JSON.stringify(interaction.hand),hand);
+  assert.ok(scene.approaches.length>=controls.entries.length);
+});
+
+test('range checks remain active for held items, inventory selection, serving, rinsing and drag destinations',()=>{
+  const {w,scene,interaction,controls,button,fire}=setup();
+  w.selectIngredient('onion');w.addToPot('a');w.ladle();w.openStorage='pantry';
+  scene.player.position={x:18,y:10};
+  const before=JSON.stringify(w);
+  for(const res of [interaction.takeIngredient('carrot'),interaction.turnHeat('a',3),interaction.scoop('a'),interaction.touchBowl('1'),interaction.sink(),interaction.stock('1')])assert.equal(res.ok,false);
+  interaction.hand={kind:'bowl',station:'1'};assert.equal(interaction.deliver().ok,false);assert.equal(JSON.stringify(w),before);
+  scene.player.position=equipmentApproaches('station','1')[0];interaction.hand=null;
+  const bowl=button('station','1'),pass=controls.entries.find(e=>e.kind==='pass').position;
+  fire(bowl,'pointerdown');fire(bowl,'pointermove',pass.x,pass.y);fire(bowl,'pointerup',pass.x,pass.y);fire(bowl,'click');
+  assert.equal(w.servedCount,0);assert.ok(w.stations[0].portion);assert.equal(interaction.hand,null);
+  scene.player.position=equipmentApproaches('storage','pantry')[0];assert.ok(interaction.takeIngredient('carrot').ok);
 });

@@ -9,6 +9,9 @@ The player is a small procedural placeholder with an apron, ground shadow, facin
 - Drag floor to pan; wheel or pinch to zoom. These gestures do not issue walking commands. Equipment taps and drags retain their existing cooking behavior.
 - Player recenters the camera on the character. While walking, the camera gently recenters when the player approaches a screen edge. Manual camera gestures or presets suspend this assistance.
 - With the canvas focused, W/A/S/D choose nearby plan-space destinations and Space stops walking. Arrow keys still pan.
+- Movement speed is 3.22 plan units/second, a 15% increase from 2.8.
+- Equipment is usable only within .85 plan units of an accessible working position, with clear floor access. Tapping distant equipment walks the player over without using it; tap again nearby. Controls outside reach appear dimmed. Nearby interactions stop walking so the character stays at the workstation during a drag or inventory selection.
+- Range guards cover storage opening and ingredient selection, burners (including keyboard input), stirring, scooping, pouring, garnishing, bin use, rinsing and delivery. Drag sources and destinations are checked separately. A ladle dropped on a distant bowl stays in hand so it can be carried over. Bowls cannot be remotely dragged onto the serving pass.
 
 ## Layout and navigation
 
@@ -24,4 +27,4 @@ Automated coverage includes whole-floor connectivity, all equipment and seat app
 
 The local build succeeds. Browser verification of the updated build was blocked by preview connection timeouts. The existing preview-server integration test also encountered `EACCES` connecting to loopback in the execution environment; this is a verification limitation, not a passing check. Restart `npm run dev` from this checkout to inspect the rebuilt preview. Physical touch and device performance remain unverified.
 
-This increment adds locomotion only. Equipment remains directly usable through its existing controls; approaching equipment before using it, customers, physics and character customization are future work.
+This increment includes locomotion and proximity-based equipment use. Customers, physics and character customization remain future work.

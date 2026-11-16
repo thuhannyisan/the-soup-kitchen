@@ -8,7 +8,7 @@ export class Player {
   navigation=new Navigation(this.position);
   route:WorldPoint[]=[];
   destination:WorldPoint|null=null;
-  speed=2.8;
+  speed=3.22;
   heading:WorldPoint={x:1,y:0};
   stride=0;
   get moving(){return this.route.length>0;}

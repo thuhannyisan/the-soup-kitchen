@@ -52,6 +52,7 @@ test('player stays collision-free for a complete restaurant crossing and accepts
 
 test('walking speed is frame-rate independent, long pauses are clamped and stopping is immediate',()=>{
   const a=new Player(),b=new Player(),target={x:2.2,y:6.1};a.moveTo(target);b.moveTo(target);
+  assert.ok(Math.abs(a.speed/2.8-1.15)<1e-12);
   for(let i=0;i<30;i++)a.update(1/60);for(let i=0;i<15;i++)b.update(1/30);
   assert.ok(Math.hypot(a.position.x-b.position.x,a.position.y-b.position.y)<1e-9);
   const before={...b.position};b.update(60);assert.ok(Math.hypot(b.position.x-before.x,b.position.y-before.y)<=b.speed*.1+1e-9);
