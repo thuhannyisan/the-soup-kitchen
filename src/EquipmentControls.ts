@@ -151,7 +151,7 @@ export class EquipmentControls {
     for(const {button:b,kind,id} of this.entries){
       const pot=w.pots.find(p=>p.id===id);let label='';
       if(kind==='storage'){label=`Open ${id==='fridge'?'refrigerator':id==='cupboard'?'ceiling cupboard':'pantry'}`;b.setAttribute('aria-expanded',String(w.openStorage===id));}
-      if(kind==='pot')label=`${pot!.label}: ${pot!.state.items.length} ingredient${pot!.state.items.length===1?'':'s'}. Tap to inspect or add held ingredient`;
+      if(kind==='pot')label=`${pot!.label}: ${pot!.state.items.length} ingredient${pot!.state.items.length===1?'':'s'}. ${w.selectedIngredient?'Tap to add '+ingredientName(w.selectedIngredient):'Tap to inspect or add held ingredient'}`;
       if(kind==='knob'){
         const heat=pot!.state.heat;label=`${pot!.label} burner knob`;
         b.setAttribute('aria-valuenow',String(heat));b.setAttribute('aria-valuetext',heatNames[heat]);b.style.setProperty('--dial-angle',`${-135+heat*90}deg`);
@@ -161,7 +161,7 @@ export class EquipmentControls {
       if(kind==='ladle'){label=`Scoop ${pot!.label} with ladle`;b.classList.toggle('is-held',this.interaction.hand?.kind==='ladle'&&this.interaction.hand.portion.source===pot!.label);}
       if(kind==='buffer'){const slot=w.buffer.find(s=>s.id===id)!;label=`Prep bin ${id}: ${slot.ingredient?ingredientName(slot.ingredient):'empty'}. Tap to take; double tap or Shift+Enter to place or swap`;}
       if(kind==='station'){
-        const bowl=w.stations.find(s=>s.id===id)!;label=`Clay bowl ${id}: ${bowl.portion?'filled':'empty'}. Pour, finish or pick up`;
+        const bowl=w.stations.find(s=>s.id===id)!;label=`Clay bowl ${id}: ${bowl.portion?'filled':'empty'}. ${bowl.portion&&w.selectedIngredient?'Tap to finish with '+ingredientName(w.selectedIngredient):'Pour, finish or pick up'}`;
         b.classList.toggle('is-held',this.interaction.hand?.kind==='bowl'&&this.interaction.hand.station===id);
       }
       if(kind==='pass')label='Serving pass: deliver carried bowl';

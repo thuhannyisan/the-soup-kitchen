@@ -1,4 +1,4 @@
-import {storageNames,storedIngredients} from './ingredients.js';
+import {storageNames,storedIngredients,inventoryActions,cupboardRefillFrom,isCupboardItem} from './ingredients.js';
 import {ingredients} from './state.js';
 import {KitchenWorkspace} from './KitchenWorkspace.js';
 import {KitchenScene} from './KitchenScene.js';
@@ -31,14 +31,20 @@ function render(){
       }));
     }
     $('inventory-title').textContent=storageNames[kind];
-    $('inventory-help').textContent=kind==='cupboard'?'Ready-to-use spice jars. Refill them from the pantry.':kind==='fridge'?'Meat, seafood, eggs and milk, kept chilled.':'Vegetables, fruits, dry goods and bulk spice refills.';
+    $('inventory-help').textContent=kind==='cupboard'?'Choose Take to cook, then walk to a pot, prep bin or filled bowl and tap it. Refill empty jars from their reserve storage.':kind==='fridge'?'Meat, seafood, eggs and milk, kept chilled.':'Produce, dry goods and bulk reserves. Refill a cupboard jar, or take a ready ingredient to cook.';
     const query=($('inventory-search') as HTMLInputElement).value.trim().toLowerCase();let count=0;
     document.querySelectorAll<HTMLElement>('.inventory-item').forEach(card=>{
       const item=ingredients.find(i=>i.id===card.dataset.id)!;
       const visible=storedIngredients(kind).includes(item)&&(category==='All'||item.category===category)&&`${item.name} ${item.category}`.toLowerCase().includes(query);
       card.hidden=!visible;if(visible)count++;
-      const b=card.querySelector('button')!;b.disabled=!!(item.spice&&kind==='cupboard'&&!workspace.readySpices.has(item.id));
-      b.textContent=item.spice?(kind==='pantry'?'Refill cupboard':workspace.readySpices.has(item.id)?'Take spice':'Refill from pantry'):'Take ingredient';
+      const ready=workspace.cupboardReady(item.id),actions=inventoryActions(item,kind,ready);
+      card.querySelectorAll<HTMLButtonElement>('button[data-action]').forEach(b=>{
+        const action=actions.find(a=>a.id===b.dataset.action);b.hidden=!action;b.disabled=!action||action.disabled;
+        if(action){b.textContent=action.label;b.setAttribute('aria-label',`${action.label}: ${item.name}`);}
+      });
+      const availability=card.querySelector<HTMLElement>('.inventory-availability')!;
+      availability.hidden=!isCupboardItem(item);
+      availability.textContent=ready?'Ready for pots, prep bins and filled bowls.':`Refill from ${storageNames[cupboardRefillFrom(item)]||'reserve storage'} first.`;
     });
     document.querySelectorAll<HTMLButtonElement>('[data-category]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===category)));
     $('inventory-count').textContent=`${count} ingredient${count===1?'':'s'}`;$('inventory-empty').hidden=count>0;
@@ -49,11 +55,15 @@ function render(){
 for(const item of ingredients){
   const card=document.createElement('article');card.className='inventory-item';card.dataset.id=item.id;
   card.innerHTML=`<img src="${assetUrl(item.id)}" alt="" draggable="false"><h3>${item.name}</h3><small>${item.note}</small>`;
-  const b=document.createElement('button');b.addEventListener('click',()=>{
-    if(!workspace.openStorage||!scene.requireNearby('storage',workspace.openStorage))return;
-    if(item.spice&&workspace.openStorage==='pantry'){const res=workspace.refillSpice(item.id);$('inventory-feedback').textContent=res.message;announce(res);}
-    else{const res=interaction.takeIngredient(item.id);announce(res);if(res.ok)closeInventory();}
-  });card.append(b);$('ingredients').append(card);
+  const availability=document.createElement('small');availability.className='inventory-availability';card.append(availability);
+  const actions=document.createElement('div');actions.className='inventory-actions';
+  for(const action of ['take','refill'] as const){
+    const b=document.createElement('button');b.dataset.action=action;b.addEventListener('click',()=>{
+      const res=interaction.useStorageItem(item.id,action);$('inventory-feedback').textContent=res.message;announce(res);
+      if(res.ok&&action==='take')closeInventory();
+    });actions.append(b);
+  }
+  card.append(actions);$('ingredients').append(card);
 }
 $('put-down').addEventListener('click',()=>announce(interaction.putDown()));
 $('close-storage').addEventListener('click',closeInventory);

@@ -1,4 +1,4 @@
-import {storedIngredients,storageNames} from './ingredients.js';
+import {storedIngredients,storageNames,isCupboardItem,cupboardRefillFrom} from './ingredients.js';
 import {KitchenState,ingredients} from './state.js';
 import {MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS} from './RestaurantLayout.js';
 
@@ -16,11 +16,15 @@ export class KitchenWorkspace {
   selectedStation=FINISHING_STATIONS[0].id;
   selectedIngredient:string|null=null;
   openStorage:'pantry'|'fridge'|'cupboard'|null=null;
-  readySpices=new Set<string>();
-  refillSpice(id:string){
-    if(!ingredients.some(i=>i.id===id&&i.spice))return result(false,'Choose a bulk spice from the pantry.');
-    this.readySpices.add(id);return result(true,`${ingredientName(id)} refilled into the ceiling cupboard. Prototype supply is unlimited.`);
+  readyCupboard=new Set<string>();
+  get readySpices(){return this.readyCupboard;}
+  cupboardReady(id:string){const item=ingredients.find(i=>i.id===id);return !!item&&(!cupboardRefillFrom(item)||this.readyCupboard.has(id));}
+  refillCupboardItem(id:string){
+    const item=ingredients.find(i=>i.id===id);
+    if(!isCupboardItem(item)||!cupboardRefillFrom(item))return result(false,'Choose a refillable cupboard ingredient from its reserve storage.');
+    this.readyCupboard.add(id);return result(true,`${ingredientName(id)} refilled. Choose Take to cook to carry it to a pot, prep bin or filled bowl.`);
   }
+  refillSpice(id:string){return this.refillCupboardItem(id);}
   inventory(kind:string){return storedIngredients(kind)}
   completed:{number:number;station:string;portion:Portion}[]=[];
   servedCount=0;
@@ -28,7 +32,7 @@ export class KitchenWorkspace {
   get activeStation(){return this.stations.find(s=>s.id===this.selectedStation)!}
   selectIngredient(id:string){
     if(!ingredients.some(i=>i.id===id))return result(false,'That ingredient is unavailable.');
-    if(ingredients.find(i=>i.id===id)?.spice&&!this.readySpices.has(id))return result(false,'Refill this spice from the pantry first.');
+    if(!this.cupboardReady(id)){const item=ingredients.find(i=>i.id===id)!;return result(false,`Refill this ingredient from ${storageNames[cupboardRefillFrom(item)]||'its reserve storage'} first.`);}
     this.selectedIngredient=id;return result(true,`${ingredientName(id)} selected. Add to a pot, stock a bin, or finish a bowl.`);
   }
   selectPot(id:string){
