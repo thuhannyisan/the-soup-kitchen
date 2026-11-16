@@ -1,6 +1,8 @@
-# Faster movement, open bowl frontage and held tools
+# Customer counter, movement and held tools
 
-Movement remains 4 plan units per second, up from 3.22. The four individual stools directly in front of the bowls are restored to their reference positions at x = 3.6, 5.2, 6.8 and 8.4, y = 8.25. All eight dining tables remain, giving 36 total seating places. The counter aisle behind the stools and the entire open floor remain connected.
+Movement remains 4 plan units per second, up from 3.22. The raised gray finishing worktop stays inside the kitchen, with all five clay bowls approached from the kitchen side. A lower wooden customer counter extends its front and provides empty eating space. Four backed chairs face this surface at x = 3.6, 5.2, 6.8 and 8.4, y = 9.55. These replace the earlier stools positioned directly against the finishing bowls.
+
+The customer ledge meets the kitchen worktop at y = 7.6 and extends to y = 8.8. Its height is 53, below the kitchen worktop's 62, and it carries no prep bowls or bins. The room is now 26 by 16 plan units; the four regular dining tables and their chairs move two units farther from the counter. All eight dining tables remain, giving 36 total seating places. The aisle behind the single chairs and every seat and kitchen approach remain connected. The serving pass is also operated from the kitchen side.
 
 ## Equip, then use
 
@@ -20,4 +22,4 @@ During stirring, the same equipped spatula moves around the active pot's soup. I
 
 ## Verification
 
-Coverage includes equip-before-use, both pots using the same utensil, range guards, empty-ladle rejection, occupied-bowl protection, retained equipment after pouring, tool return, hand-state rendering, wall-hook visibility, stirring-tool layering, restored stool positions, counter-aisle clearance and whole-floor connectivity. Build and 72 automated checks pass. The existing preview-server test is blocked by loopback `EACCES`; browser and physical-device verification remain pending.
+Coverage includes equip-before-use, both pots using the same utensil, range guards, empty-ladle rejection, occupied-bowl protection, retained equipment after pouring, tool return, hand-state rendering, wall-hook visibility, stirring-tool layering, separate kitchen and customer surfaces, backed-chair positions, counter-aisle clearance and whole-floor connectivity. Build and 73 automated checks pass. The existing preview-server test is blocked by loopback `EACCES`; browser and physical-device verification remain pending.

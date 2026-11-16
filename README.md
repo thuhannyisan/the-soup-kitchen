@@ -1,8 +1,10 @@
 # The Soup Kitchen — Sprint 002 Restaurant Prototype
 
-## Latest increment: visible stirring and restored counter stools
+## Latest increment: customer counter and single chairs
 
-Walking remains **4 plan units/second**. The four individual counter stools are restored in their reference positions, alongside the unchanged dining tables, for 36 total seating places. The aisle behind the stools stays walkable. The player model visibly carries ingredients, utensils and bowls, replacing the visible in-hand readout.
+The finishing station now extends into a lower wooden customer counter with four empty eating places and four backed chairs. The five finishing bowls stay on the raised gray kitchen worktop, with working positions only on the kitchen side. The dining room is two plan units deeper, preserving a clear aisle behind the chairs and all eight dining tables, for 36 total seating places.
+
+Walking remains **4 plan units/second**. The player model visibly carries ingredients, utensils and bowls, replacing the visible in-hand readout.
 
 One ladle and one spatula hang on the kitchen wall beside the pantry and sink. Tap to equip a tool first, then tap either nearby pot to scoop or stir. After pouring into a clay bowl, the empty ladle stays equipped. Put down/Escape returns tools to their hooks. See [held-tool controls and verification](docs/held-wall-tools.md).
 
@@ -120,7 +122,7 @@ Full commands and examples are in [docs/development-workflow.md](docs/developmen
 
 ## Visual and technical decisions
 
-The supplied overhead plan is represented in a 26×14 planning coordinate system. One projection turns its floor, walls, windows, fixtures and furniture into the existing isometric view. Dimensions and solid footprints drive both rendering and clearance tests. The established pot animation is reused per burner with independent effect state. Ingredient containers sit in a prep rack; clay bowls occupy the finishing counter. Both cooking and inventory state are independent of rendering. The room is cached once where OffscreenCanvas is available, while soup and interaction effects stay live. The initial view starts near the kitchen on every screen. Cooking reset preserves the camera.
+The supplied overhead plan is represented in a 26 by 16 planning coordinate system. One projection turns its floor, walls, windows, fixtures and furniture into the existing isometric view. Dimensions and solid footprints drive both rendering and clearance tests. The established pot animation is reused per burner with independent effect state. Ingredient containers sit in a prep rack; clay bowls occupy the kitchen finishing counter. A lower customer counter extends its front, with empty eating space and four individual chairs. Both cooking and inventory state are independent of rendering. The room is cached once where OffscreenCanvas is available, while soup and interaction effects stay live. The initial view starts near the kitchen on every screen. Cooking reset preserves the camera.
 
 TypeScript is introduced gradually: new camera, restaurant layout and shared types are typed modules; existing JavaScript cooking state and simmer logic are retained. The Node build strips types. A TypeScript compiler and static type-check are not installed in this dependency-free prototype.
 
@@ -128,7 +130,7 @@ The brief provisionally selected Phaser. Registry DNS failed in the available en
 
 ## Verification and limitations
 
-- Current player increment: build and 72 automated checks pass, including restored seating, stirring-tool visibility, whole-floor connectivity, proximity guards and movement/input regressions. The preview-server integration check fails with loopback `EACCES` in this execution environment. The updated browser preview could not be reached, so visual and physical-touch verification remain pending. See the player notes above.
+- Current player increment: build and 73 automated checks pass, including kitchen/customer counter separation, seating, stirring-tool visibility, whole-floor connectivity, proximity guards and movement/input regressions. The preview-server integration check fails with loopback `EACCES` in this execution environment. The updated browser preview could not be reached, so visual and physical-touch verification remain pending. See the player notes above.
 - Build passed on Node 24.19.0.
 - Automated tests cover camera transforms, seating counts, footprint overlaps, clearance connectivity, cooking, pointer gestures, heat and offline packaging. `npm test` rebuilds first.
 - Additional renderer and packaging tests cover asset loading, animation calls, reset, desktop/mobile hit coordinates, and standalone script syntax.

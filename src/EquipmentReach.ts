@@ -1,4 +1,4 @@
-import {MAIN_POTS,BUFFER_SLOTS,FINISHING_STATIONS,WALL_TOOLS,anchors,props,isWalkable} from './RestaurantLayout.js';
+import {MAIN_POTS,BUFFER_SLOTS,FINISHING_STATIONS,WALL_TOOLS,anchors,props} from './RestaurantLayout.js';
 import {clearWalk} from './Navigation.js';
 import type {WorldPoint} from './worldTypes.js';
 
@@ -14,7 +14,7 @@ export function equipmentApproaches(kind:string,id:string):WorldPoint[]{
     const bin=BUFFER_SLOTS.find(p=>p.id===id);return bin?[bin.approach]:[];
   }
   if(kind==='station'){
-    const bowl=FINISHING_STATIONS.find(p=>p.id===id);return bowl?[bowl.approach,{x:bowl.x,y:8.05},{x:bowl.x+.65,y:8.05}].filter(p=>isWalkable(p)):[];
+    const bowl=FINISHING_STATIONS.find(p=>p.id===id);return bowl?[bowl.approach]:[];
   }
   if(kind==='storage'){
     const point=id==='pantry'?anchors.pantryApproach:id==='fridge'?anchors.fridgeApproach:id==='cupboard'?anchors.storageApproach:null;
@@ -23,7 +23,7 @@ export function equipmentApproaches(kind:string,id:string):WorldPoint[]{
   if(kind==='sink')return [anchors.washApproach,{x:.9,y:5.9}];
   if(kind==='pass'){
     const counter=props.find(p=>p.id==='counter-front')!;
-    return [{x:9.8,y:counter.y-1},{x:9.8,y:counter.y+1}];
+    return [{x:9.8,y:counter.y-1}];
   }
   return [];
 }

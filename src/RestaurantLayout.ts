@@ -3,22 +3,24 @@ import type {WorldPoint} from './worldTypes.js';
 
 export type PlanRect={x:number;y:number;width:number;depth:number};
 export type PlanProp=PlanRect & {
-  id:string;kind:'table'|'chair'|'bench'|'stool'|'counter'|'fridge'|'sink'|'range'|'storage'|'hood'|'heater'|'cupboard';
+  id:string;kind:'table'|'dining-counter'|'chair'|'bench'|'stool'|'counter'|'fridge'|'sink'|'range'|'storage'|'hood'|'heater'|'cupboard';
   height:number;zone:string;solid:boolean;facing?:'north'|'south'|'east'|'west';label?:string;communal?:boolean;
 };
 export type Seat={id:string;tableId:string;position:WorldPoint;approach:WorldPoint;facing:string};
 
-export const ROOM={width:26,depth:14,wallHeight:145,entrance:{left:11.8,right:14.2}};
-export const WORLD_BOUNDS={x:100,y:0,width:1900,height:1250};
+export const ROOM={width:26,depth:16,wallHeight:145,entrance:{left:11.8,right:14.2}};
+export const WORLD_BOUNDS={x:40,y:0,width:1960,height:1300};
 export const WORLD_SIZE={width:2100,height:1350};
 export const NAV_RADIUS=.28;
-export const CUSTOMER_SPACE={x:1.5,y:8.95,width:8.4,depth:.25};
+export const CUSTOMER_SPACE={x:1.5,y:10.35,width:8.4,depth:.7};
+export const SINGLE_CHAIR_X=[3.6,5.2,6.8,8.4];
 export const zones=[
   {id:'kitchen',label:'KITCHEN',x:0,y:0,width:11,depth:7.6},
   {id:'entrance',label:'ENTRANCE',x:11.8,y:0,width:2.4,depth:4},
   {id:'booths',label:'BOOTHS',x:14.5,y:.6,width:11,depth:3.4},
   {id:'communal',label:'COMMUNAL',x:12,y:4.5,width:11,depth:4.5},
-  {id:'regular',label:'DINING',x:.7,y:9.1,width:24.6,depth:4.7},
+  {id:'regular',label:'DINING',x:.7,y:11.1,width:24.6,depth:4.7},
+  {id:'counter-dining',label:'CUSTOMER COUNTER',x:0,y:7.6,width:10.5,depth:2.4},
   {id:'collection',label:'COUNTER AISLE',...CUSTOMER_SPACE}
 ];
 export const props:PlanProp[]=[];
@@ -27,7 +29,7 @@ function prop(id:string,kind:PlanProp['kind'],x:number,y:number,width:number,dep
   const p:PlanProp={id,kind,x,y,width,depth,height,zone,solid:true,...extra};props.push(p);return p;
 }
 function seat(id:string,tableId:string,x:number,y:number,facing:'north'|'south'|'east'|'west',kind:PlanProp['kind']='chair'){
-  prop(id,kind,x,y,kind==='bench'?.65:.8,kind==='bench'?1.85:.8,kind==='stool'?40:46,tableId.startsWith('booth')?'booths':tableId==='counter-front'?'counter':'dining',{facing});
+  prop(id,kind,x,y,kind==='bench'?.65:.8,kind==='bench'?1.85:.8,kind==='stool'?40:46,tableId.startsWith('booth')?'booths':tableId==='customer-counter'?'counter-dining':tableId==='counter-front'?'counter':'dining',{facing});
   // Side approaches avoid forcing a future customer through the table or wall.
   const approach={x:x+(facing==='north'||facing==='south'?.86:0),y:y+(facing==='east'||facing==='west'?(kind==='bench'?1.4:.9):0)};
   seats.push({id,tableId,position:{x,y},approach,facing});
@@ -42,10 +44,11 @@ prop('back-prep','storage',9.6,1.15,1.25,1.7,62,'kitchen',{label:'PREP'});
 prop('pantry','storage',.85,.95,1.35,1.4,112,'kitchen',{label:'PANTRY'});
 prop('cupboard','cupboard',9.6,1.7,1.8,1.2,185,'kitchen',{solid:false,label:'SPICES'});
 prop('buffer-rack','counter',6.7,4.65,4.1,1.8,58,'kitchen');
-prop('counter-front','counter',5.25,7.1,10.5,1,62,'counter');
+prop('counter-front','counter',5.25,7.1,10.5,1,62,'kitchen');
+prop('customer-counter','dining-counter',5.25,8.2,10.5,1.2,53,'counter-dining');
 prop('counter-return','counter',10.7,2.65,.6,5.3,92,'counter');
-// Four individual counter stools, restored to the reference arrangement.
-for(const [i,x] of [3.6,5.2,6.8,8.4].entries())seat(`stool-${i+1}`,'counter-front',x,8.25,'north','stool');
+// Customer chairs face an empty eating ledge, separate from the kitchen finishing worktop.
+for(const [i,x] of SINGLE_CHAIR_X.entries())seat(`counter-chair-${i+1}`,'customer-counter',x,9.55,'north');
 
 // Three opposing-bench booths along the upper-right wall.
 for(const [i,x] of [16.2,19.7,23.2].entries()){
@@ -58,9 +61,9 @@ for(const [i,x] of [14.6,16.55,18.5,20.45].entries()){
 }
 seat('communal-west','communal',12.85,6.7,'east');seat('communal-east','communal',22.15,6.7,'west');
 for(const [i,x] of [3.5,9.8,16.1,22.4].entries()){
-  const id=`regular-${i+1}`;prop(id,'table',x,11.6,2.2,2.2,53,'regular');
-  seat(`${id}-n`,id,x,9.95,'south');seat(`${id}-s`,id,x,13.25,'north');
-  seat(`${id}-w`,id,x-1.65,11.6,'east');seat(`${id}-e`,id,x+1.65,11.6,'west');
+  const id=`regular-${i+1}`;prop(id,'table',x,13.6,2.2,2.2,53,'regular');
+  seat(`${id}-n`,id,x,11.95,'south');seat(`${id}-s`,id,x,15.25,'north');
+  seat(`${id}-w`,id,x-1.65,13.6,'east');seat(`${id}-e`,id,x+1.65,13.6,'west');
 }
 prop('wall-heater','heater',25.1,6.4,1.0,1.15,73,'wall',{label:'HEATER'});
 
@@ -70,8 +73,8 @@ export const windows=[
   ...[5.8,8.1,10.5].map(at=>({edge:'east',at,span:1.4})),
   ...[2.8,7,11.2,15.4,19.6,23.8].map(at=>({edge:'south',at,span:1.7}))
 ];
-export const anchors={entrance:{x:13,y:.9},pickup:{x:9.5,y:8.35},kitchenPassage:{x:11.15,y:6.1},rangeApproach:{x:6.3,y:3.1},prepApproach:{x:6,y:6.1},pantryApproach:{x:1,y:2.35},bufferApproach:{x:6.7,y:6.1},finishingApproach:{x:5.4,y:6.1},fridgeApproach:{x:3.2,y:3.4},washApproach:{x:2,y:4},storageApproach:{x:9.6,y:3.2}};
-export const aisle=[anchors.entrance,{x:12,y:4.7},{x:11.6,y:8.95},{x:2,y:9.1}];
+export const anchors={entrance:{x:13,y:.9},pickup:{x:11.4,y:8.2},kitchenPassage:{x:11.15,y:6.1},rangeApproach:{x:6.3,y:3.1},prepApproach:{x:6,y:6.1},pantryApproach:{x:1,y:2.35},bufferApproach:{x:6.7,y:6.1},finishingApproach:{x:5.4,y:6.1},fridgeApproach:{x:3.2,y:3.4},washApproach:{x:2,y:4},storageApproach:{x:9.6,y:3.2}};
+export const aisle=[anchors.entrance,{x:12,y:4.7},{x:11.6,y:10.7},{x:2,y:10.7}];
 
 // Workstation surfaces and transforms share the same plan as collision geometry.
 export const MAIN_POTS=[{id:'a',label:'Pot A',x:5.35,y:1.25},{id:'b',label:'Pot B',x:7.65,y:1.25}].map(p=>{
@@ -102,4 +105,4 @@ export function isWalkable(p:WorldPoint,radius=NAV_RADIUS){
 }
 export const restaurantLayout={room:ROOM,zones,props,seats,windows,anchors,aisle,
   entrance:planToWorld(anchors.entrance),pickup:planToWorld(anchors.pickup),kitchenPassage:planToWorld(anchors.kitchenPassage),
-  floor:[{x:0,y:0},{x:26,y:0},{x:26,y:14},{x:0,y:14}].map(p=>planToWorld(p))};
+  floor:[{x:0,y:0},{x:ROOM.width,y:0},{x:ROOM.width,y:ROOM.depth},{x:0,y:ROOM.depth}].map(p=>planToWorld(p))};
