@@ -50,6 +50,9 @@ export class KitchenScene {
   showGeometry=false;
   externalDrag=false;
   onFrame:(()=>void)|null=null;
+  useBin:(id:string)=>void=id=>{const res=this.workspace.useSlot(id);this.changed({kind:'workstation',message:res.message});};
+  takeBin:(id:string)=>boolean=id=>this.workspace.useSlot(id).ok;
+  cancelBinTap:()=>void=()=>{};
   pourEffect:{from:Point;to:Point;start:number}|null=null;
   get zoom(){return this.camera.zoom}
   get offsetX(){return this.camera.offsetX}
@@ -133,10 +136,10 @@ export class KitchenScene {
       const target=workstationAt(p,this.zoom);
       if(target&&!this.requireNearby(target.kind,target.id)){this.pointers.delete(ev.pointerId);this.approachEquipment(target.kind,target.id);return;}
       const food=target?.kind==='buffer'?this.workspace.buffer.find(s=>s.id===target.id)?.ingredient:null;
-      const id=food?`food:${food}`:target?`${target.kind}:${target.id}`:'pan';
+      const id=food?`food:${food}:${target!.id}`:target?`${target.kind}:${target.id}`:'pan';
       if (!this.gesture.begin(ev.pointerId,id,ev.clientX,ev.clientY)) return;
       this.canvas.setPointerCapture(ev.pointerId);
-      if(food){this.workspace.selectIngredient(food);this.changed({kind:'selected',id:food});this.held={id:food,point:p}}
+      if(food)this.held={id:food,point:p};
     });
     this.canvas.addEventListener('pointermove',ev=>{
       const previous=this.pointers.get(ev.pointerId),current=screen(ev);
@@ -150,9 +153,10 @@ export class KitchenScene {
       this.hoverId=workstationAt(p,this.zoom)?.id||null;
       this.canvas.style.cursor=this.gesture.active?'grabbing':workstationAt(p,this.zoom)?'pointer':'crosshair';
       const a = this.gesture.move(ev.pointerId,ev.clientX,ev.clientY);
-      if(a?.id==='pan' && a.dragged && previous){this.followPlayer=false;this.camera.pan(current.x-previous.x,current.y-previous.y);return}
+      if(a?.id==='pan' && a.dragged && previous){this.cancelBinTap();this.followPlayer=false;this.camera.pan(current.x-previous.x,current.y-previous.y);return}
       if (a?.id.startsWith('food:') && a.dragged) {
-        this.held = {id:a.id.slice(5),point:p};
+        const [,id,slot]=a.id.split(':');if(!this.takeBin(slot))return;
+        this.held = {id,point:p};
         const target=potAt(p);this.dropTargetPot=target&&this.canUseEquipment('pot',target.id)?target.id:null;this.dropTarget=!!this.dropTargetPot;
       }
     });
@@ -166,8 +170,9 @@ export class KitchenScene {
       this.held = null;
       this.dropTarget = false;
       if(a.id.startsWith('food:')){
-        const id=a.id.slice(5),target=potAt(p);
-        if(a.dragged&&target){this.workspace.selectIngredient(id);this.addIngredient({x:p.x,y:p.y-45/this.zoom},target.id)}
+        const [,id,slot]=a.id.split(':'),target=potAt(p);
+        if(!a.dragged)this.useBin(slot);
+        else if(target){this.workspace.selectIngredient(id);this.addIngredient({x:p.x,y:p.y-45/this.zoom},target.id)}
         else if(a.dragged)this.changed({kind:'returned',id});
       }else if(!a.dragged&&a.id==='pan'){
         this.movePlayer(worldToPlan(p));
@@ -177,7 +182,7 @@ export class KitchenScene {
         if(kind==='pot')res=this.workspace.selectPot(id);
         if(kind==='storage')res=this.workspace.storage(id as 'pantry'|'fridge'|'cupboard');
         if(kind==='station')res=this.workspace.selectStation(id);
-        if(kind==='buffer')res=this.workspace.useSlot(id);
+        if(kind==='buffer')this.useBin(id);
         this.changed({kind:'workstation',message:res?.message});
       }
       if (this.canvas.hasPointerCapture(ev.pointerId)) this.canvas.releasePointerCapture(ev.pointerId);
@@ -206,11 +211,13 @@ export class KitchenScene {
   }
 
   cancelDrag() {
+    this.cancelBinTap();
     const ids=[...this.pointers.keys()];this.pointers.clear();this.pinch=null;
     this.gesture.cancel();this.held=null;this.dropTarget=false;this.dropTargetPot=null;
     for(const id of ids)if(this.canvas.hasPointerCapture(id))this.canvas.releasePointerCapture(id);
   }
   movePlayer(point:Point){
+    this.cancelBinTap();
     const accepted=this.player.moveTo(point);
     if(accepted){this.followPlayer=true;this.changed({kind:'walking',message:'Walking to the floor marker. Tap another spot to change direction.'});}
     else this.changed({kind:'notice',message:'Choose reachable floor inside the restaurant.'});

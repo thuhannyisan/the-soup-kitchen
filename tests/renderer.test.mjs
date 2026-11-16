@@ -9,6 +9,7 @@ import {COOKING_POSITION} from '../dist/src/RestaurantLayout.js';
 import {STORAGE_UNITS,FINISHING_STATIONS} from '../dist/src/RestaurantLayout.js';
 import {planToWorld} from '../dist/src/IsoGeometry.js';
 import {equipmentApproaches} from '../dist/src/EquipmentReach.js';
+import {KitchenInteraction} from '../dist/src/KitchenInteraction.js';
 
 async function makeScene(width=1200,height=690){
   const calls=[],listeners={},events=[];
@@ -55,8 +56,8 @@ test('renderer loads local assets, maps nonzero canvas offsets and high-DPI mobi
 
 test('prep-bin drag creates exactly one addition, from the release point, with a splash on impact',async()=>{
   const {scene,state,listeners,food,pot}=await makeScene(360,403);
-  listeners.pointerdown(food('onion'));assert.equal(scene.workspace.selectedIngredient,'onion');
-  listeners.pointermove(pot());assert.equal(scene.dropTarget,true);
+  listeners.pointerdown(food('onion'));assert.equal(scene.workspace.selectedIngredient,null);
+  listeners.pointermove(pot());assert.equal(scene.workspace.selectedIngredient,'onion');assert.equal(scene.dropTarget,true);
   listeners.pointerup(pot());assert.deepEqual(state.items,['onion']);assert.equal(scene.drops.length,1);
   assert.equal(scene.held,null);assert.equal(scene.dropTarget,false);
   assert.ok(scene.drops[0].from.y<339);
@@ -165,4 +166,16 @@ test('keyboard walking and stop work without changing cooking or requiring a poi
   listeners.keydown({key:'d',code:'KeyD',preventDefault(){prevented++;}});assert.ok(scene.player.moving);
   listeners.keydown({key:' ',code:'Space',preventDefault(){prevented++;}});assert.equal(scene.player.moving,false);assert.equal(prevented,2);
   assert.equal(scene.workspace.activePot.state.items.length,0);
+});
+
+test('canvas bin taps preserve the original hand until release and use the same double-tap swap rules',async()=>{
+  const {scene,listeners,food}=await makeScene(),w=scene.workspace;
+  const interaction=new KitchenInteraction(w,(kind,id)=>scene.requireNearby(kind,id));
+  scene.useBin=id=>interaction.stock(id);scene.cancelBinTap=()=>interaction.cancelBinTap();
+  interaction.takeIngredient('onion');const tap=food('carrot');
+  listeners.pointerdown(tap);assert.equal(w.selectedIngredient,'onion');listeners.pointerup(tap);
+  assert.equal(w.selectedIngredient,'carrot');assert.equal(w.buffer[0].ingredient,'onion');
+  listeners.pointerdown(tap);listeners.pointerup(tap);
+  assert.equal(w.buffer[0].ingredient,'carrot');assert.equal(w.buffer[1].ingredient,'onion');
+  assert.equal(w.buffer.filter(s=>s.ingredient==='onion').length,1);
 });

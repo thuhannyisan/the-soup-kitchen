@@ -34,6 +34,9 @@ export class EquipmentControls {
     for(const s of FINISHING_STATIONS)this.add('station',s.id,s.position);
     this.add('pass','pass',planToWorld({x:9.8,y:props.find(p=>p.id==='counter-front')!.y},78));
     const sink=props.find(p=>p.id==='wash')!;this.add('sink','sink',planToWorld(sink,62));
+    scene.useBin=id=>this.activate('buffer',id);
+    scene.cancelBinTap=()=>interaction.cancelBinTap();
+    scene.takeBin=id=>{const slot=scene.workspace.buffer.find(s=>s.id===id);return !!slot?.ingredient&&interaction.takeIngredient(slot.ingredient,{kind:'buffer',id}).ok;};
     scene.onFrame=()=>this.position();this.refresh();
   }
   add(kind:string,id:string,position:WorldPoint,existing?:HTMLButtonElement){
@@ -48,7 +51,7 @@ export class EquipmentControls {
     b.addEventListener('pointerdown',ev=>{
       if(ev.button!==0||!this.scene.ready)return;
       if(this.scene.externalDrag||this.scene.gesture.active||this.scene.pinch){ev.preventDefault();return;}
-      if(!this.scene.canUseEquipment(kind,id)){suppress=true;this.scene.approachEquipment(kind,id);return;}
+      if(!this.scene.canUseEquipment(kind,id)){this.interaction.cancelBinTap();suppress=true;this.scene.approachEquipment(kind,id);return;}
       this.scene.requireNearby(kind,id);
       drag={x:ev.clientX,y:ev.clientY,moved:false,pointerId:ev.pointerId};suppress=false;
       this.scene.camera.stop();b.setPointerCapture(ev.pointerId);this.scene.externalDrag=true;
@@ -58,6 +61,7 @@ export class EquipmentControls {
       if(!this.scene.canUseEquipment(kind,id))return;
       drag.moved ||= Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)>7;
       if(!drag.moved)return;
+      this.interaction.cancelBinTap();
       if(kind==='knob'){
         const r=b.getBoundingClientRect(),angle=Math.atan2(ev.clientY-r.top-r.height/2,ev.clientX-r.left-r.width/2);
         // The gap under the dial maps to the nearest end stop.
@@ -92,8 +96,12 @@ export class EquipmentControls {
       }
       cancel();if(b.hasPointerCapture(ev.pointerId))b.releasePointerCapture(ev.pointerId);
     });
-    b.addEventListener('pointercancel',cancel);b.addEventListener('lostpointercapture',cancel);
+    const cancelGesture=()=>{if(drag){this.interaction.cancelBinTap();cancel();}};
+    b.addEventListener('pointercancel',cancelGesture);b.addEventListener('lostpointercapture',cancelGesture);
     b.addEventListener('click',()=>{if(suppress){suppress=false;return}this.activate(kind,id);});
+    if(kind==='buffer')b.addEventListener('keydown',ev=>{
+      if(ev.shiftKey&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();this.announce(this.interaction.placeInBin(id));}
+    });
     if(kind==='knob'){
       b.setAttribute('role','slider');b.setAttribute('aria-valuemin','0');b.setAttribute('aria-valuemax','3');
       b.addEventListener('keydown',ev=>{
@@ -103,7 +111,7 @@ export class EquipmentControls {
       });
     }
   }
-  cancel(){for(const cancel of this.cancellations)cancel();}
+  cancel(){this.interaction.cancelBinTap();for(const cancel of this.cancellations)cancel();}
   pourBowl(id:string){
     const hand=this.interaction.hand,source=hand?.kind==='ladle'?hand.portion.source:null;
     const res=this.interaction.touchBowl(id);
@@ -111,11 +119,13 @@ export class EquipmentControls {
     this.announce(res);
   }
   activate(kind:string,id:string){
-    if(!this.scene.canUseEquipment(kind,id)){this.scene.approachEquipment(kind,id);return;}
+    if(kind!=='buffer')this.interaction.cancelBinTap();
+    if(!this.scene.canUseEquipment(kind,id)){this.interaction.cancelBinTap();this.scene.approachEquipment(kind,id);return;}
     if(!this.scene.requireNearby(kind,id))return;
-    if(this.scene.zoom<.5&&kind!=='storage'){
+    if(this.scene.zoom<(kind==='buffer' ? .8 : .5)&&kind!=='storage'){
+      this.interaction.cancelBinTap();
       const target=this.entries.find(e=>e.kind===kind&&e.id===id)!;
-      this.scene.camera.view='free';this.scene.camera.focus(target.position,.7);
+      this.scene.camera.view='free';this.scene.camera.focus(target.position,kind==='buffer'?1.05:.7);
       this.announce({message:'Moving closer to the equipment. Tap it again to use it.'});return;
     }
     const w=this.scene.workspace;let res;
@@ -149,7 +159,7 @@ export class EquipmentControls {
       }
       if(kind==='spoon')label=`Stir ${pot!.label} with wooden spoon`;
       if(kind==='ladle'){label=`Scoop ${pot!.label} with ladle`;b.classList.toggle('is-held',this.interaction.hand?.kind==='ladle'&&this.interaction.hand.portion.source===pot!.label);}
-      if(kind==='buffer'){const slot=w.buffer.find(s=>s.id===id)!;label=`Prep bin ${id}: ${slot.ingredient?ingredientName(slot.ingredient):'empty'}. Take or stock held ingredient`;}
+      if(kind==='buffer'){const slot=w.buffer.find(s=>s.id===id)!;label=`Prep bin ${id}: ${slot.ingredient?ingredientName(slot.ingredient):'empty'}. Tap to take; double tap or Shift+Enter to place or swap`;}
       if(kind==='station'){
         const bowl=w.stations.find(s=>s.id===id)!;label=`Clay bowl ${id}: ${bowl.portion?'filled':'empty'}. Pour, finish or pick up`;
         b.classList.toggle('is-held',this.interaction.hand?.kind==='bowl'&&this.interaction.hand.station===id);
@@ -166,6 +176,7 @@ export class EquipmentControls {
     for(const e of this.entries){
       const p=s.camera.worldToScreen(e.position);
       e.button.style.left=`${p.x}px`;e.button.style.top=`${p.y}px`;
+      if(e.kind==='buffer'){e.button.style.width=`${Math.max(12,48*s.zoom)}px`;e.button.style.height=`${Math.max(12,24*s.zoom)}px`;e.button.style.minHeight='0';}
       const nearby=s.canUseEquipment(e.kind,e.id);
       e.button.dataset.nearby=String(nearby);
       e.button.setAttribute('aria-description',nearby?'Within reach. Ready to use.':'Out of reach. Activate to walk closer, then tap again to use.');

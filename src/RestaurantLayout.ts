@@ -39,7 +39,7 @@ prop('hood','hood',6.5,.55,4.7,.45,175,'kitchen',{solid:false});
 prop('back-prep','storage',9.6,1.15,1.25,1.7,62,'kitchen',{label:'PREP'});
 prop('pantry','storage',.85,.95,1.35,1.4,112,'kitchen',{label:'PANTRY'});
 prop('cupboard','cupboard',9.6,1.7,1.8,1.2,185,'kitchen',{solid:false,label:'SPICES'});
-prop('buffer-rack','counter',6.7,4.4,4.1,.7,58,'kitchen');
+prop('buffer-rack','counter',6.7,4.65,4.1,1.8,58,'kitchen');
 prop('counter-front','counter',5.25,7.1,10.5,1,62,'counter');
 prop('counter-return','counter',10.7,2.65,.6,5.3,92,'counter');
 for(const [i,x] of [3.6,5.2,6.8,8.4].entries())seat(`stool-${i+1}`,'counter-front',x,8.25,'north','stool');
@@ -67,7 +67,7 @@ export const windows=[
   ...[5.8,8.1,10.5].map(at=>({edge:'east',at,span:1.4})),
   ...[2.8,7,11.2,15.4,19.6,23.8].map(at=>({edge:'south',at,span:1.7}))
 ];
-export const anchors={entrance:{x:13,y:.9},pickup:{x:9.5,y:8.35},kitchenPassage:{x:11.15,y:6.1},rangeApproach:{x:6.3,y:3.1},prepApproach:{x:6,y:5.4},pantryApproach:{x:1,y:2.35},bufferApproach:{x:6.7,y:5.2},finishingApproach:{x:5.4,y:6.1},fridgeApproach:{x:3.2,y:3.4},washApproach:{x:2,y:4},storageApproach:{x:9.6,y:3.2}};
+export const anchors={entrance:{x:13,y:.9},pickup:{x:9.5,y:8.35},kitchenPassage:{x:11.15,y:6.1},rangeApproach:{x:6.3,y:3.1},prepApproach:{x:6,y:6.1},pantryApproach:{x:1,y:2.35},bufferApproach:{x:6.7,y:6.1},finishingApproach:{x:5.4,y:6.1},fridgeApproach:{x:3.2,y:3.4},washApproach:{x:2,y:4},storageApproach:{x:9.6,y:3.2}};
 export const aisle=[anchors.entrance,{x:12,y:4.7},{x:11.6,y:8.95},{x:2,y:9.1}];
 
 // Workstation surfaces and transforms share the same plan as collision geometry.
@@ -76,7 +76,10 @@ export const MAIN_POTS=[{id:'a',label:'Pot A',x:5.35,y:1.25},{id:'b',label:'Pot 
   return {...p,position,scale,transform:{x:position.x-632*scale,y:position.y-339*scale,scale}};
 });
 export const FINISHING_STATIONS=Array.from({length:5},(_,i)=>({id:String(i+1),x:2.2+i*1.6,y:7.05,position:planToWorld({x:2.2+i*1.6,y:7.05},78),approach:{x:2.2+i*1.6,y:6.1}}));
-export const BUFFER_SLOTS=Array.from({length:4},(_,i)=>({id:String(i+1),x:5.2+i,y:4.4,position:planToWorld({x:5.2+i,y:4.4},65),approach:{x:5.2+i,y:5.2}}));
+export const BUFFER_SLOTS=Array.from({length:8},(_,i)=>{
+  const x=5.2+i%4,y=i<4?4.1:5.2;
+  return {id:String(i+1),x,y,position:planToWorld({x,y},65),approach:{x,y:i<4?3.1:6.1}};
+});
 export const STORAGE_UNITS=['pantry','fridge','cupboard'].map(id=>{const p=props.find(p=>p.id===id)!;return {id,position:planToWorld(p,p.id==='cupboard'?p.height-15:p.height*.65),width:p.width,depth:p.depth,height:p.height}});
 export const COOKING_POSITION=MAIN_POTS[0].position;
 export const COOKING_SCALE=MAIN_POTS[0].scale;

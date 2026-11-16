@@ -10,7 +10,7 @@ export function equipmentApproaches(kind:string,id:string):WorldPoint[]{
     const pot=MAIN_POTS.find(p=>p.id===id);return pot?[{x:pot.x,y:2.7}]:[];
   }
   if(kind==='buffer'){
-    const bin=BUFFER_SLOTS.find(p=>p.id===id);return bin?[bin.approach,{x:bin.x,y:3.4}]:[];
+    const bin=BUFFER_SLOTS.find(p=>p.id===id);return bin?[bin.approach]:[];
   }
   if(kind==='station'){
     const bowl=FINISHING_STATIONS.find(p=>p.id===id);return bowl?[bowl.approach,{x:bowl.x,y:8.05},{x:bowl.x+.65,y:8.05}].filter(p=>isWalkable(p)):[];
