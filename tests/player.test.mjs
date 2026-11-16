@@ -52,11 +52,25 @@ test('player stays collision-free for a complete restaurant crossing and accepts
 
 test('walking speed is frame-rate independent, long pauses are clamped and stopping is immediate',()=>{
   const a=new Player(),b=new Player(),target={x:2.2,y:6.1};a.moveTo(target);b.moveTo(target);
-  assert.ok(Math.abs(a.speed/2.8-1.15)<1e-12);
+  assert.equal(a.speed,4);
   for(let i=0;i<30;i++)a.update(1/60);for(let i=0;i<15;i++)b.update(1/30);
   assert.ok(Math.hypot(a.position.x-b.position.x,a.position.y-b.position.y)<1e-9);
   const before={...b.position};b.update(60);assert.ok(Math.hypot(b.position.x-before.x,b.position.y-before.y)<=b.speed*.1+1e-9);
   b.stop();const stopped={...b.position};b.update(1);assert.deepEqual(b.position,stopped);assert.equal(b.destination,null);
+});
+
+test('the held ingredient renders at the model hand and vanishes when hands are empty',()=>{
+  const player=new Player(),calls=[],image={id:'onion'};
+  const ctx=new Proxy({}, {get:(_,key)=>(...args)=>calls.push([key,...args]),set:()=>true});
+  player.draw(ctx,false,{kind:'ingredient',id:'onion'},new Map([['onion',image]]));
+  assert.ok(calls.some(([name,x,y])=>name==='translate'&&x===19&&y===-37));
+  assert.deepEqual(calls.filter(c=>c[0]==='drawImage'),[['drawImage',image,-15,-15,30,26]]);
+  calls.length=0;player.draw(ctx,true,null,new Map([['onion',image]]));
+  assert.equal(calls.filter(c=>c[0]==='drawImage').length,0);
+  for(const held of [{kind:'ladle',portion:null},{kind:'spatula'},{kind:'rinse'},{kind:'bowl',portion:{source:'Pot A',items:['onion'],garnishes:[],heat:1}}]){
+    assert.doesNotThrow(()=>player.draw(ctx,true,held));
+    assert.ok(calls.every(call=>call.slice(1).filter(v=>typeof v==='number').every(Number.isFinite)));
+  }
 });
 
 test('wide furniture occludes a player behind it, while the player stands in front of the stove and dining tables',()=>{

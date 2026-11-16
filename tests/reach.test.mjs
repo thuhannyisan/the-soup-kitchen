@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {canUseEquipment,equipmentApproaches,INTERACTION_REACH} from '../dist/src/EquipmentReach.js';
-import {MAIN_POTS,BUFFER_SLOTS,FINISHING_STATIONS,STORAGE_UNITS,isWalkable} from '../dist/src/RestaurantLayout.js';
+import {MAIN_POTS,BUFFER_SLOTS,FINISHING_STATIONS,STORAGE_UNITS,WALL_TOOLS,isWalkable} from '../dist/src/RestaurantLayout.js';
 import {Navigation} from '../dist/src/Navigation.js';
 
 test('every equipment type has reachable working positions and rejects remote interaction',()=>{
@@ -9,7 +9,7 @@ test('every equipment type has reachable working positions and rejects remote in
   for(const [kind,id] of [
     ...MAIN_POTS.flatMap(p=>['pot','knob','spoon','ladle'].map(kind=>[kind,p.id])),
     ...BUFFER_SLOTS.map(p=>['buffer',p.id]),...FINISHING_STATIONS.map(p=>['station',p.id]),
-    ...STORAGE_UNITS.map(p=>['storage',p.id]),['sink','sink'],['pass','pass']
+    ...STORAGE_UNITS.map(p=>['storage',p.id]),...WALL_TOOLS.map(p=>['tool',p.id]),['sink','sink'],['pass','pass']
   ]){
     const approaches=equipmentApproaches(kind,id);assert.ok(approaches.length,`${kind}:${id}`);
     for(const point of approaches){assert.ok(isWalkable(point));assert.ok(navigation.path({x:4.2,y:5.8},point));assert.ok(canUseEquipment(point,kind,id));}
@@ -24,5 +24,5 @@ test('reach uses floor distance and clear access, including both serving-pass si
   assert.equal(canUseEquipment({x:point.x+INTERACTION_REACH+.01,y:point.y},'pot','a'),false);
   assert.equal(canUseEquipment({x:5.35,y:1.25},'pot','a'),false,'standing in furniture cannot grant access');
   for(const side of equipmentApproaches('pass','pass'))assert.ok(canUseEquipment(side,'pass','pass'));
-  assert.equal(canUseEquipment({x:5.4,y:8.5},'station','3'),false,'stools block the approach');
+  assert.equal(canUseEquipment({x:5.4,y:8.5},'station','3'),true,'customer frontage is now open');
 });

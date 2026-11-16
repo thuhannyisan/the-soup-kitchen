@@ -1,5 +1,7 @@
 import {Navigation} from './Navigation.js';
 import {planToWorld} from './IsoGeometry.js';
+import {drawHeldItem} from './HeldItems.js';
+import type {HeldItem} from './HeldItems.js';
 import type {WorldPoint} from './worldTypes.js';
 
 /** Plan-space movement is independent of camera position, zoom and rendering. */
@@ -8,7 +10,7 @@ export class Player {
   navigation=new Navigation(this.position);
   route:WorldPoint[]=[];
   destination:WorldPoint|null=null;
-  speed=3.22;
+  speed=4;
   heading:WorldPoint={x:1,y:0};
   stride=0;
   get moving(){return this.route.length>0;}
@@ -18,6 +20,11 @@ export class Player {
     this.route=route;this.destination={...route[route.length-1]};return true;
   }
   stop(){this.route=[];this.destination=null;}
+  handPoint(reducedMotion=false){
+    const p=planToWorld(this.position),side=this.heading.x*50-this.heading.y*36<0?-1:1;
+    const bob=this.moving&&!reducedMotion?Math.abs(Math.sin(this.stride))*1.7:0;
+    return {x:p.x+side*19,y:p.y-37-bob};
+  }
   update(seconds:number){
     if(!Number.isFinite(seconds)||seconds<=0)return;
     let remaining=Math.min(seconds,.1)*this.speed;
@@ -39,10 +46,11 @@ export class Player {
     const p=planToWorld(this.destination,3);c.lineWidth=2.5;c.strokeStyle='#f3d394';
     c.beginPath();c.ellipse(p.x,p.y,15,8,0,0,Math.PI*2);c.stroke();c.restore();
   }
-  draw(c:CanvasRenderingContext2D,reducedMotion=false){
+  draw(c:CanvasRenderingContext2D,reducedMotion=false,held:HeldItem|null=null,images=new Map<string,HTMLImageElement>()){
     const p=planToWorld(this.position),walk=this.moving&&!reducedMotion?Math.sin(this.stride):0;
     const facingX=this.heading.x*50-this.heading.y*36;
     const facingY=this.heading.x*22+this.heading.y*30;
+    const heldSide=facingX<0?-1:1;
     c.save();c.translate(p.x,p.y);
     const oval=(x:number,y:number,rx:number,ry:number,color:string)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();};
     oval(0,1,16,8,'#172a2355');
@@ -57,8 +65,9 @@ export class Player {
     // Plain shirt and apron; this is a replaceable model, not a final character design.
     c.fillStyle='#dbcca6';c.beginPath();c.moveTo(-13,-58);c.quadraticCurveTo(0,-64,13,-58);c.lineTo(14,-28);c.quadraticCurveTo(0,-20,-14,-28);c.closePath();c.fill();
     for(const side of [-1,1]){
-      c.strokeStyle='#dbcca6';c.lineWidth=8;c.beginPath();c.moveTo(side*12,-54);c.lineTo(side*17,-34+side*walk*5);c.stroke();
-      oval(side*17,-31+side*walk*5,4,5,'#ba8961');
+      const y=held&&side===heldSide?-40:-34+side*walk*5;
+      c.strokeStyle='#dbcca6';c.lineWidth=8;c.beginPath();c.moveTo(side*12,-54);c.lineTo(side*17,y);c.stroke();
+      oval(side*17,y+3,4,5,'#ba8961');
     }
     c.fillStyle='#6d8067';c.beginPath();c.moveTo(-8,-55);c.lineTo(8,-55);c.lineTo(12,-27);c.quadraticCurveTo(0,-22,-12,-27);c.closePath();c.fill();
     c.strokeStyle='#bac49c';c.lineWidth=2;c.beginPath();c.moveTo(-7,-55);c.lineTo(-9,-60);c.moveTo(7,-55);c.lineTo(9,-60);c.moveTo(-6,-39);c.lineTo(6,-39);c.stroke();
@@ -66,6 +75,7 @@ export class Player {
     oval(-1,-83,12,7,'#494334');oval(-5,-78,7,7,'#494334');
     if(facingY>0){oval(facingX>0?5:0,-75,1.2,1.5,'#393d30');oval(facingX>0?9:-5,-75,1.2,1.5,'#393d30');}
     oval(0,-88,12,4,'#e8d9b7');
+    if(held){c.save();c.translate(heldSide*19,-37);drawHeldItem(c,held,images);c.restore();}
     c.restore();
   }
 }

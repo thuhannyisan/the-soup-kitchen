@@ -179,3 +179,11 @@ test('canvas bin taps preserve the original hand until release and use the same 
   assert.equal(w.buffer[0].ingredient,'carrot');assert.equal(w.buffer[1].ingredient,'onion');
   assert.equal(w.buffer.filter(s=>s.ingredient==='onion').length,1);
 });
+
+test('equipped utensils disappear from their wall hooks while the other single utensil remains',async()=>{
+  const {scene,calls}=await makeScene();
+  const wall=held=>{calls.length=0;scene.getCarried=()=>held;scene.drawWallTools();return {ladles:calls.filter(c=>c[0]==='ellipse').length,spatulas:calls.filter(c=>c[0]==='quadraticCurveTo').length};};
+  assert.deepEqual(wall(null),{ladles:1,spatulas:1});
+  assert.deepEqual(wall({kind:'ladle',portion:null}),{ladles:0,spatulas:1});
+  assert.deepEqual(wall({kind:'spatula'}),{ladles:1,spatulas:0});
+});

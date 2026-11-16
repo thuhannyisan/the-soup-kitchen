@@ -1,10 +1,11 @@
 import {KitchenWorkspace,ingredientName} from './KitchenWorkspace.js';
 import {ingredients,inventoryActions} from './ingredients.js';
 import type {Portion,Result} from './KitchenWorkspace.js';
+import type {HeldItem} from './HeldItems.js';
 
 export const heatNames=['Off','Low','Medium','High'];
 export const BIN_DOUBLE_TAP_MS=350;
-type Hand={kind:'ladle';portion:Portion}|{kind:'bowl';station:string}|{kind:'rinse'}|null;
+type Hand={kind:'ladle';portion:Portion|null}|{kind:'spatula'}|{kind:'bowl';station:string}|{kind:'rinse'}|null;
 const reply=(ok:boolean,message:string):Result=>({ok,message});
 /** Things in the player's hand belong to equipment, never to a remote control panel. */
 export class KitchenInteraction {
@@ -33,6 +34,22 @@ export class KitchenInteraction {
     const res=this.takeIngredient(id,{kind:'storage',id:kind});
     return res.ok?reply(true,`${ingredientName(id)} in hand. Walk to a pot, prep bin or filled bowl, then tap it to add.`):res;
   }
+  equip(tool:'ladle'|'spatula'){
+    this.cancelBinTap();
+    if(!['ladle','spatula'].includes(tool))return reply(false,'Choose a wall utensil.');
+    if(!this.canUse('tool',tool))return this.tooFar();
+    if(this.hand?.kind===tool)return this.putDown();
+    if(this.hand?.kind==='bowl')return reply(false,'Put down or serve the bowl before taking a utensil.');
+    this.workspace.selectedIngredient=null;this.hand=tool==='ladle'?{kind:'ladle',portion:null}:{kind:'spatula'};
+    return reply(true,`${tool==='ladle'?'Ladle':'Spatula'} equipped. Tap either pot nearby to ${tool==='ladle'?'scoop':'stir'}.`);
+  }
+  stir(id:string){
+    this.cancelBinTap();
+    if(this.hand?.kind!=='spatula')return reply(false,'Equip the spatula from the wall first.');
+    if(!this.canUse('pot',id))return this.tooFar();
+    const res=this.workspace.selectPot(id);if(!res.ok)return res;
+    return reply(true,`Stirring ${this.workspace.activePot.label} with the spatula.`);
+  }
   turnHeat(id:string,value:number){
     this.cancelBinTap();
     const pot=this.workspace.pots.find(p=>p.id===id);
@@ -43,10 +60,10 @@ export class KitchenInteraction {
   }
   scoop(id:string){
     this.cancelBinTap();
-    if(!this.canUse('ladle',id))return this.tooFar();
+    if(this.hand?.kind!=='ladle')return reply(false,'Equip the ladle from the wall first.');
+    if(!this.canUse('pot',id))return this.tooFar();
     const w=this.workspace,p=w.pots.find(p=>p.id===id);
     if(!p?.state.items.length)return reply(false,'Add an ingredient to this pot before scooping.');
-    if(this.hand?.kind==='bowl')return reply(false,'Put the bowl on the serving pass or put it down first.');
     w.selectPot(id);w.selectedIngredient=null;
     this.hand={kind:'ladle',portion:{source:p.label,items:[...p.state.items],garnishes:[],heat:p.state.heat}};
     return reply(true,`Ladle filled from ${p.label}. Tap an empty clay bowl to pour.`);
@@ -56,10 +73,12 @@ export class KitchenInteraction {
     if(!this.canUse('station',id))return this.tooFar();
     const w=this.workspace;w.selectStation(id);const bowl=w.activeStation;
     if(this.hand?.kind==='ladle'){
+      if(!this.hand.portion)return reply(false,'The ladle is empty. Tap a pot to scoop first.');
       if(bowl.portion)return reply(false,`Bowl ${id} is full. Pour into an empty bowl.`);
-      const p=this.hand.portion;bowl.portion={...p,items:[...p.items],garnishes:[...p.garnishes]};this.hand=null;
+      const p=this.hand.portion;bowl.portion={...p,items:[...p.items],garnishes:[...p.garnishes]};this.hand={kind:'ladle',portion:null};
       return reply(true,`Poured ${p.source} into bowl ${id}. Add a finishing ingredient, or pick up the bowl.`);
     }
+    if(this.hand?.kind==='spatula')return reply(false,'Use the spatula on a pot, or put it down to finish a bowl.');
     if(this.hand?.kind==='bowl')return reply(false,'Carry this bowl to the serving pass, or put it down first.');
     if(this.hand?.kind==='rinse'){w.clearStation();this.hand=null;return reply(true,`Bowl ${id} rinsed.`);}
     if(w.selectedIngredient)return w.garnish();
@@ -103,8 +122,15 @@ export class KitchenInteraction {
     const res=this.workspace.selectIngredient(ingredient);if(!res.ok)return res;
     return this.workspace.stock(id,true);
   }
+  carriedItem():HeldItem|null{
+    const hand=this.hand;
+    if(hand?.kind==='bowl')return {kind:'bowl',portion:this.workspace.stations.find(s=>s.id===hand.station)?.portion||null};
+    if(hand)return hand;
+    return this.workspace.selectedIngredient?{kind:'ingredient',id:this.workspace.selectedIngredient}:null;
+  }
   describe(){
-    if(this.hand?.kind==='ladle')return `Ladle · ${this.hand.portion.source} → empty bowl`;
+    if(this.hand?.kind==='ladle')return this.hand.portion?`Ladle · ${this.hand.portion.source} → empty bowl`:'Empty ladle → tap either pot';
+    if(this.hand?.kind==='spatula')return 'Spatula → tap either pot to stir';
     if(this.hand?.kind==='bowl')return `Bowl ${this.hand.station} → serving pass`;
     if(this.hand?.kind==='rinse')return 'Rinse → tap a pot, bowl or prep bin';
     return this.workspace.selectedIngredient?`${ingredientName(this.workspace.selectedIngredient)} → pot, bowl or prep bin`:'Hands free';

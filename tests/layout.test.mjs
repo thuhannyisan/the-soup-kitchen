@@ -1,15 +1,21 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ROOM,props,seats,anchors,isWalkable,footprint,COOKING_POSITION,worldToCooking,cookingToWorld,MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS} from '../dist/src/RestaurantLayout.js';
+import {ROOM,props,seats,anchors,isWalkable,footprint,COOKING_POSITION,worldToCooking,cookingToWorld,MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS,CUSTOMER_SPACE} from '../dist/src/RestaurantLayout.js';
 import {planToWorld,worldToPlan} from '../dist/src/IsoGeometry.js';
 
-test('floor plan contains the requested seating groups and 36 planned places',()=>{
+test('floor plan keeps dining tables and 32 places while clearing stools from the bowl frontage',()=>{
   assert.equal(props.filter(p=>p.kind==='table'&&p.zone==='booths').length,3);
   assert.equal(props.filter(p=>p.kind==='bench').length,6);
-  assert.equal(props.filter(p=>p.kind==='stool').length,4);
+  assert.equal(props.filter(p=>p.kind==='stool').length,0);
   assert.equal(props.filter(p=>p.kind==='table'&&p.zone==='regular').length,4);
-  assert.equal(seats.filter(s=>s.tableId==='communal').length,10);assert.equal(seats.length,36);
+  assert.equal(seats.filter(s=>s.tableId==='communal').length,10);assert.equal(seats.length,32);
   assert.equal(new Set(props.map(p=>p.id)).size,props.length);
+});
+
+test('the full customer space in front of the bowls is open floor with player clearance',()=>{
+  for(let x=CUSTOMER_SPACE.x;x<=CUSTOMER_SPACE.x+CUSTOMER_SPACE.width;x+=.2)
+    for(let y=CUSTOMER_SPACE.y;y<=CUSTOMER_SPACE.y+CUSTOMER_SPACE.depth;y+=.2)
+      assert.ok(isWalkable({x,y}),`blocked customer space at ${x},${y}`);
 });
 test('solid furniture footprints stay within the room and do not overlap',()=>{
   const solids=props.filter(p=>p.solid);

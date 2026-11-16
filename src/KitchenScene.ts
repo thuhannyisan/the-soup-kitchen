@@ -4,7 +4,9 @@ import {Simmer,soupColor} from './Simmer.js';
 import {assetUrl} from './assets.js';
 import {WorldCamera} from './WorldCamera.js';
 import {Restaurant, WORLD_BOUNDS} from './Restaurant.js';
-import {COOKING_POSITION,MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS,STORAGE_UNITS,worldToCooking} from './RestaurantLayout.js';
+import {COOKING_POSITION,MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS,STORAGE_UNITS,WALL_TOOLS,worldToCooking} from './RestaurantLayout.js';
+import {drawUtensil} from './HeldItems.js';
+import type {HeldItem} from './HeldItems.js';
 import {KitchenWorkspace} from './KitchenWorkspace.js';
 import {Player} from './Player.js';
 import {planToWorld,worldToPlan} from './IsoGeometry.js';
@@ -51,6 +53,8 @@ export class KitchenScene {
   externalDrag=false;
   onFrame:(()=>void)|null=null;
   useBin:(id:string)=>void=id=>{const res=this.workspace.useSlot(id);this.changed({kind:'workstation',message:res.message});};
+  usePot:(id:string)=>void=id=>{const res=this.workspace.selectPot(id);this.changed({kind:'workstation',message:res.message});};
+  getCarried:()=>HeldItem|null=()=>null;
   takeBin:(id:string)=>boolean=id=>this.workspace.useSlot(id).ok;
   cancelBinTap:()=>void=()=>{};
   pourEffect:{from:Point;to:Point;start:number}|null=null;
@@ -179,7 +183,7 @@ export class KitchenScene {
       }else if(!a.dragged&&a.id!=='pan'){
         const [kind,id]=a.id.split(':');let res;
         if(!this.requireNearby(kind,id)){if(this.canvas.hasPointerCapture(ev.pointerId))this.canvas.releasePointerCapture(ev.pointerId);return;}
-        if(kind==='pot')res=this.workspace.selectPot(id);
+        if(kind==='pot')this.usePot(id);
         if(kind==='storage')res=this.workspace.storage(id as 'pantry'|'fridge'|'cupboard');
         if(kind==='station')res=this.workspace.selectStation(id);
         if(kind==='buffer')this.useBin(id);
@@ -252,24 +256,20 @@ export class KitchenScene {
     const res=this.workspace.addToPot(potId);
     if(!res.ok){this.changed({kind:'notice',message:res.message});return false}
     const id=this.workspace.selectedIngredient!,state=this.state,n=state.items.length;
-    const source=this.bufferIngredients.find(s=>s.id===id)||BUFFER_SLOTS[0].position;
-    this.drops.push({id,start:this.time,from:worldToCooking(from||{x:source.x,y:source.y-25},potId),to:{x:POT.x+Math.sin(n*2.4)*30,y:POT.y+Math.cos(n*2.4)*6},revision:state.revision});
+    this.drops.push({id,start:this.time,from:worldToCooking(from||this.player.handPoint(this.reducedMotion),potId),to:{x:POT.x+Math.sin(n*2.4)*30,y:POT.y+Math.cos(n*2.4)*6},revision:state.revision});
     this.changed({kind:'added',id,message:res.message});return true;
   }
   stir(){if(!this.requireNearby('spoon',this.workspace.selectedPot))return;this.stirUntil=this.time+3200;this.changed({kind:'stirred',message:`Stirring ${this.workspace.activePot.label}.`})}
   pour(source:string,stationId:string){
-    const pot=MAIN_POTS.find(p=>p.label===source)!,station=FINISHING_STATIONS.find(s=>s.id===stationId)!;
-    this.pourEffect={from:pot.position,to:station.position,start:this.time};
+    const station=FINISHING_STATIONS.find(s=>s.id===stationId)!;
+    this.pourEffect={from:this.player.handPoint(this.reducedMotion),to:station.position,start:this.time};
   }
   drawPour(time:number){
     if(!this.pourEffect)return;
     const {from,to,start}=this.pourEffect,t=Math.min(1,(time-start)/(this.reducedMotion?160:650));
     if(t>=1){this.pourEffect=null;return;}
-    const c=this.ctx,ease=1-(1-t)**3,x=from.x+(to.x-from.x)*ease,y=from.y+(to.y-from.y)*ease-35-Math.sin(t*Math.PI)*55;
-    c.save();c.lineCap='round';c.strokeStyle='#c7cdb9';c.lineWidth=5;
-    c.beginPath();c.moveTo(x,y);c.lineTo(x+18,y-42);c.stroke();
-    this.ellipse(x,y,14,7,'#c7cdb9');this.ellipse(x,y-1,11,4,'#d9b370');
-    if(t>.55){c.strokeStyle='#d9b370';c.lineWidth=3;c.beginPath();c.moveTo(x,y);c.lineTo(to.x,to.y);c.stroke();}
+    const c=this.ctx;c.save();c.lineCap='round';c.strokeStyle='#d9b370';c.lineWidth=3;c.globalAlpha=Math.sin(t*Math.PI);
+    c.beginPath();c.moveTo(from.x,from.y);c.quadraticCurveTo((from.x+to.x)/2,Math.min(from.y,to.y)-12,to.x,to.y);c.stroke();
     c.restore();
   }
   reset(){
@@ -364,16 +364,13 @@ export class KitchenScene {
       c.lineWidth=target?3:1;
       this.ellipse(POT.x,POT.y,81,29,target?'#f3d695':'#c1b87c66',true);
     }
-    if (stirring>0) this.drawSpoon(time,stirring);
+    if (stirring>0) this.drawStirRipples(time,stirring);
   }
 
-  drawSpoon(time:number,strength:number) {
+  drawStirRipples(time:number,strength:number) {
     const c=this.ctx,a=this.reducedMotion?0:time*.005;
     const x=POT.x+Math.cos(a)*40*strength,y=POT.y+Math.sin(a)*12*strength;
-    c.lineCap='round';c.lineWidth=7;c.strokeStyle='#66472c';
-    c.beginPath();c.moveTo(x,y);c.lineTo(x+28,y-81);c.stroke();
-    c.lineWidth=2;c.strokeStyle='#b39965';c.beginPath();c.moveTo(x+1,y-9);c.lineTo(x+28,y-80);c.stroke();
-    this.ellipse(x,y,8,4,'#927046');
+    c.save();c.lineWidth=2;c.globalAlpha=strength*.6;this.ellipse(x,y,18,6,'#f3d49a',true);c.restore();
   }
 
   drawDrops(time:number) {
@@ -428,6 +425,16 @@ export class KitchenScene {
     }
   }
 
+  drawWallTools(){
+    const c=this.ctx,held=this.getCarried();c.save();c.lineCap='round';c.lineWidth=7;c.strokeStyle='#8b7856';
+    c.beginPath();c.moveTo(WALL_TOOLS[0].position.x+10,WALL_TOOLS[0].position.y-29);c.lineTo(WALL_TOOLS[1].position.x-10,WALL_TOOLS[1].position.y-22);c.stroke();
+    for(const tool of WALL_TOOLS){
+      const p=tool.position;c.strokeStyle='#c7cbb2';c.lineWidth=2;c.beginPath();c.arc(p.x,p.y-24,4,0,Math.PI*1.5);c.stroke();
+      if(held?.kind!==tool.id){c.save();c.translate(p.x,p.y);drawUtensil(c,tool.id as 'ladle'|'spatula');c.restore();}
+    }
+    c.restore();
+  }
+
   frame(time:number) {
     this.time=time;
     const dt=Math.min(Math.max(time-this.last,0),50);this.last=time;
@@ -444,7 +451,7 @@ export class KitchenScene {
     c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;
     c.fillStyle='#293127';c.fillRect(0,0,this.width,this.height);
     c.translate(this.offsetX,this.offsetY);c.scale(this.zoom,this.zoom);
-    this.restaurant.draw(c,{position:this.player.position,draw:()=>this.player.draw(c,this.reducedMotion),drawRoute:()=>this.player.drawRoute(c)});
+    this.restaurant.draw(c,{position:this.player.position,draw:()=>this.player.draw(c,this.reducedMotion,this.getCarried(),this.images),drawRoute:()=>{this.player.drawRoute(c);this.drawWallTools();}});
     if(this.showGeometry)this.restaurant.drawGeometry(c);
     for(const pot of MAIN_POTS){
       this.renderingPot=pot.id;this.simmer.update(dt/1000,this.state.heat,this.state.items);
