@@ -32,7 +32,7 @@ export class EquipmentControls {
     }
     for(const s of BUFFER_SLOTS)this.add('buffer',s.id,s.position);
     for(const s of FINISHING_STATIONS)this.add('station',s.id,s.position);
-    this.add('pass','pass',planToWorld({x:9.8,y:5.6},78));
+    this.add('pass','pass',planToWorld({x:9.8,y:props.find(p=>p.id==='counter-front')!.y},78));
     const sink=props.find(p=>p.id==='wash')!;this.add('sink','sink',planToWorld(sink,62));
     scene.onFrame=()=>this.position();this.refresh();
   }
@@ -160,7 +160,7 @@ export class EquipmentControls {
     for(const e of this.entries){
       const p=s.camera.worldToScreen(e.position);
       e.button.style.left=`${p.x}px`;e.button.style.top=`${p.y}px`;
-      e.button.hidden=p.x<0||p.x>s.width||p.y<90||p.y>s.height-120||(s.zoom<.5&&['knob','spoon','ladle'].includes(e.kind));
+      e.button.hidden=p.x<0||p.x>s.width||p.y<90||p.y>s.height-(s.width<356?166:120)||(s.zoom<.5&&['knob','spoon','ladle'].includes(e.kind));
     }
   }
 }
