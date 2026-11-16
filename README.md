@@ -1,6 +1,10 @@
 # The Soup Kitchen — Sprint 002 Restaurant Prototype
 
-## Latest increment: eight unique prep bins
+## Latest increment: cupboard ingredients for cooking
+
+Cupboard spices now have a clear **Take to cook** action separate from **Refill cupboard**, including on their pantry cards after refilling. Take a ready item, walk to either pot, an empty prep cup/bin or a filled clay bowl, then tap to add it. Item metadata drives the same path for future spices and non-spice cupboard ingredients. See [cupboard item setup and verification](docs/cupboard-items.md).
+
+## Eight unique prep bins
 
 The prep rack now has two rows of four bins. Tap a stocked bin to take its ingredient, replacing the ingredient in hand without changing either bin. Tap an empty bin to stock it. Double tap a bin to place the ingredient held before the first tap; if it already occupies another bin, the two bins swap contents. Moving it into an empty bin clears its previous slot. Shift+Enter on a focused bin offers explicit keyboard placement. No duplicate ingredients are created in the rack.
 
@@ -116,7 +120,7 @@ The brief provisionally selected Phaser. Registry DNS failed in the available en
 
 ## Verification and limitations
 
-- Current player increment: build and 61 automated checks pass, including whole-floor connectivity, proximity guards and movement/input regressions. The preview-server integration check fails with loopback `EACCES` in this execution environment. The updated browser preview could not be reached, so visual and physical-touch verification remain pending. See the player notes above.
+- Current player increment: build and 65 automated checks pass, including whole-floor connectivity, proximity guards and movement/input regressions. The preview-server integration check fails with loopback `EACCES` in this execution environment. The updated browser preview could not be reached, so visual and physical-touch verification remain pending. See the player notes above.
 - Build passed on Node 24.19.0.
 - Automated tests cover camera transforms, seating counts, footprint overlaps, clearance connectivity, cooking, pointer gestures, heat and offline packaging. `npm test` rebuilds first.
 - Additional renderer and packaging tests cover asset loading, animation calls, reset, desktop/mobile hit coordinates, and standalone script syntax.

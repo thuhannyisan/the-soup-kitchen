@@ -5,6 +5,8 @@ import {KitchenInteraction} from '../dist/src/KitchenInteraction.js';
 import {EquipmentControls} from '../dist/src/EquipmentControls.js';
 import {MAIN_POTS,FINISHING_STATIONS} from '../dist/src/RestaurantLayout.js';
 import {canUseEquipment,equipmentApproaches} from '../dist/src/EquipmentReach.js';
+import {Player} from '../dist/src/Player.js';
+import {storedIngredients} from '../dist/src/ingredients.js';
 
 function setup(){
   class Button {
@@ -104,5 +106,25 @@ test('Shift+Enter arranges a bin explicitly and all eight bin targets remain dis
   for(const a of bins)for(const b of bins){if(a===b)continue;
     const dx=Math.abs(a.position.x-b.position.x),dy=Math.abs(a.position.y-b.position.y);
     assert.ok(dx>parseFloat(b.button.style.width)/2||dy>parseFloat(b.button.style.height)/2,'each bin center is outside neighboring hit regions');
+  }
+});
+
+test('all current cupboard spices travel through nearby storage, prep cups, both pots and finished bowls',()=>{
+  for(const item of storedIngredients('cupboard')){
+    const {w,scene,controls,interaction}=setup();scene.player=new Player();
+    const walk=(kind,id)=>{
+      assert.ok(scene.player.moveTo(equipmentApproaches(kind,id)[0]));
+      for(let n=0;n<4000&&scene.player.moving;n++)scene.player.update(1/60);
+      assert.equal(scene.player.moving,false);assert.ok(scene.canUseEquipment(kind,id));
+    };
+    walk('storage','pantry');controls.activate('storage','pantry');assert.ok(interaction.useStorageItem(item.id,'refill').ok);
+    walk('storage','cupboard');controls.activate('storage','cupboard');assert.ok(interaction.useStorageItem(item.id,'take').ok);w.openStorage=null;
+    walk('buffer','8');controls.activate('buffer','8');assert.equal(w.buffer[7].ingredient,item.id);
+    for(const pot of ['a','b']){walk('pot',pot);controls.activate('pot',pot);assert.deepEqual(w.pots.find(p=>p.id===pot).state.items,[item.id]);}
+    walk('ladle','a');controls.activate('ladle','a');walk('station','1');controls.activate('station','1');assert.ok(w.stations[0].portion);
+    walk('storage','cupboard');controls.activate('storage','cupboard');assert.ok(interaction.useStorageItem(item.id,'take').ok);w.openStorage=null;
+    walk('station','1');controls.activate('station','1');assert.deepEqual(w.stations[0].portion.garnishes,[item.id]);
+    interaction.putDown();controls.activate('station','1');walk('pass','pass');controls.activate('pass','pass');
+    assert.equal(w.servedCount,1);assert.deepEqual(w.completed[0].portion.garnishes,[item.id]);
   }
 });

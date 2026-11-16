@@ -1,4 +1,5 @@
 import {KitchenWorkspace,ingredientName} from './KitchenWorkspace.js';
+import {ingredients,inventoryActions} from './ingredients.js';
 import type {Portion,Result} from './KitchenWorkspace.js';
 
 export const heatNames=['Off','Low','Medium','High'];
@@ -20,6 +21,17 @@ export class KitchenInteraction {
     const target=source||(this.workspace.openStorage?{kind:'storage',id:this.workspace.openStorage}:null);
     if(target&&!this.canUse(target.kind,target.id))return this.tooFar();
     const res=this.workspace.selectIngredient(id);if(res.ok)this.hand=null;return res;
+  }
+  useStorageItem(id:string,action:'take'|'refill'){
+    this.cancelBinTap();const w=this.workspace,kind=w.openStorage,item=ingredients.find(i=>i.id===id);
+    if(!kind||!item)return reply(false,'Open the storage that contains this ingredient first.');
+    if(!this.canUse('storage',kind))return this.tooFar();
+    const option=inventoryActions(item,kind,w.cupboardReady(id)).find(a=>a.id===action);
+    if(!option)return reply(false,'This action is unavailable in this storage.');
+    if(option.disabled)return reply(false,'Refill this cupboard ingredient from its reserve storage first.');
+    if(action==='refill')return w.refillCupboardItem(id);
+    const res=this.takeIngredient(id,{kind:'storage',id:kind});
+    return res.ok?reply(true,`${ingredientName(id)} in hand. Walk to a pot, prep bin or filled bowl, then tap it to add.`):res;
   }
   turnHeat(id:string,value:number){
     this.cancelBinTap();

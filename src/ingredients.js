@@ -308,7 +308,9 @@ export const ingredients = [
     "storage": "pantry",
     "note": "Bulk reserve / refill cupboard",
     "color": 13878944,
-    "spice": true
+    "spice": true,
+    "cupboard": true,
+    "refillFrom": "pantry"
   },
   {
     "id": "black-pepper",
@@ -318,8 +320,22 @@ export const ingredients = [
     "storage": "pantry",
     "note": "Bulk reserve / refill cupboard",
     "color": 6380618,
-    "spice": true
+    "spice": true,
+    "cupboard": true,
+    "refillFrom": "pantry"
   }
 ];
 export const storageNames={pantry:"Pantry",fridge:"Fridge",cupboard:"Ceiling cupboard"};
-export function storedIngredients(kind){return ingredients.filter(i=>kind==="cupboard"?i.spice:i.storage===kind)}
+export function isCupboardItem(item){return !!item&&(item.cupboard===true||item.storage==='cupboard'||item.spice===true)}
+export function cupboardRefillFrom(item){
+  if(!isCupboardItem(item))return null;
+  return Object.hasOwn(item,'refillFrom')?(item.refillFrom||null):item.spice?'pantry':null;
+}
+export function storedIngredients(kind){return ingredients.filter(i=>i.storage===kind||(kind==='cupboard'&&isCupboardItem(i))||cupboardRefillFrom(i)===kind)}
+/** The same card actions serve current spices, future seasonings and other cupboard ingredients. */
+export function inventoryActions(item,kind,ready){
+  if(!storedIngredients(kind).includes(item))return [];
+  const source=cupboardRefillFrom(item),actions=[{id:'take',label:isCupboardItem(item)?'Take to cook':'Take ingredient',disabled:!!source&&!ready}];
+  if(source===kind)actions.push({id:'refill',label:'Refill cupboard',disabled:false});
+  return actions;
+}
