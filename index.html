@@ -8,46 +8,22 @@
 </head>
 <body>
 <main>
-  <header>
-    <div class="brand"><span class="mark">SK</span><div><span class="eyebrow">A LITTLE ROOM FOR CURIOSITY</span><h1>The Soup Kitchen</h1></div></div>
-    <button id="reset">Empty selected pot</button>
-  </header>
+  <header><div class="brand"><span class="mark">SK</span><div><span class="eyebrow">A LITTLE ROOM FOR CURIOSITY</span><h1>The Soup Kitchen</h1></div></div><span class="service-tally"><b id="served-count">0</b> bowls served</span></header>
   <section class="stage" aria-label="The living kitchen">
-    <div class="scene-heading"><span class="eyebrow">SPRINT 002 / INGREDIENT RESERVES · 32 INGREDIENTS</span><h2>Two pots. A little possibility.</h2><p>Tap the pantry, fridge or overhead cupboard to open inventory.</p></div>
-    <div id="game"></div>
-    <div class="camera-tools" role="group" aria-label="Restaurant camera controls">
-      <button id="view-all">Whole restaurant</button><button id="view-kitchen">Kitchen</button>
-      <div class="zoom-tools"><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-readout" aria-label="Camera zoom">100%</output><button id="zoom-in" aria-label="Zoom in">+</button></div>
+    <div class="scene-heading"><span class="eyebrow">THE KITCHEN IS IN YOUR HANDS</span><h2>A spoon. A flame. A little curiosity.</h2><p>Turn a knob. Stir a pot. Take a ladle to a bowl.</p></div>
+    <div id="game">
+      <div id="equipment" role="group" aria-label="Kitchen equipment" hidden>
+        <button id="open-pantry" aria-expanded="false" aria-controls="inventory-panel">Pantry</button>
+        <button id="open-fridge" aria-expanded="false" aria-controls="inventory-panel">Fridge</button>
+        <button id="open-cupboard" aria-expanded="false" aria-controls="inventory-panel">Spices</button>
+      </div>
     </div>
-    <div class="scene-footer"><span><i></i> <span id="heat-indicator" data-heat="1">A gentle simmer</span></span><span>GATHER · COOK · FINISH · SERVE</span></div>
+    <div class="hand-pocket"><span class="eyebrow">IN HAND</span><span id="hand-description">Hands free</span><button id="put-down" hidden>Put down <kbd>Esc</kbd></button></div>
+    <div class="camera-tools" role="group" aria-label="Restaurant camera controls"><button id="view-all">Whole restaurant</button><button id="view-kitchen">Kitchen</button><div class="zoom-tools"><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-readout" aria-label="Camera zoom">100%</output><button id="zoom-in" aria-label="Zoom in">+</button></div></div>
   </section>
-  <div class="layout-tools"><span>36 planned places · One continuous restaurant</span><button id="show-geometry" aria-pressed="false">Show layout geometry</button></div>
   <p id="status" role="status" aria-live="polite">Opening the kitchen…</p>
-  <section class="workbench" aria-label="Kitchen workstations">
-    <section class="workspace-panel storage-panel" aria-label="Ingredient storage">
-      <div class="section-label"><h3>Gather & prepare</h3><span>01 / INGREDIENTS</span></div>
-      <div class="storage-buttons"><button id="open-pantry" aria-expanded="false" aria-controls="inventory-panel">Open pantry</button><button id="open-fridge" aria-expanded="false" aria-controls="inventory-panel">Open refrigerator</button><button id="open-cupboard" aria-expanded="false" aria-controls="inventory-panel">Open ceiling cupboard</button></div>
-
-      <p id="selected-ingredient">No ingredient selected. Open storage or use a stocked bin.</p>
-      <h4>Quick-access prep bins</h4><div id="buffer" aria-label="Quick-access containers"></div>
-      <p class="prototype-note">Unlimited prototype supplies and portions. Replace is explicit; bins never overwrite on tap. Fridge: chilled items. Pantry: vegetables, fruits, dry goods and bulk spices. Ceiling cupboard: ready-to-use spices.</p>
-    </section>
-    <div class="cooking-column">
-      <section class="workspace-panel cooking" aria-label="Main cooking pots">
-        <div class="section-label"><h3 id="pot-heading">At the stove · Pot A</h3><span id="count">0 / 24 additions</span></div>
-        <div id="pot-tabs" class="pot-tabs" aria-label="Select a cooking pot"></div>
-        <div class="controls"><button id="heat">Heat <strong>Low</strong></button><button id="stir">Stir gently</button><button id="add" disabled>Add ingredient</button></div>
-        <p id="pot-contents" class="inspection">Clear broth. Add at least one ingredient before ladling.</p>
-      </section>
-      <section class="workspace-panel finishing" aria-label="Finishing stations">
-        <div class="section-label"><h3>Finish & serve</h3><span>02 / INDIVIDUAL CLAY BOWLS</span></div>
-        <div id="station-tabs" aria-label="Select a finishing bowl"></div><p id="portion-inspect" class="inspection"></p>
-        <div class="finish-controls"><button id="ladle">Ladle from Pot A</button><button id="garnish">Add finish</button><button id="serve">Complete serving</button><button id="clear-station">Clear bowl</button></div>
-        <h4 id="log-heading">Completed servings · 0</h4><ol id="serving-log"><li>No servings yet. This local log stands in for service; no customers are simulated.</li></ol>
-      </section>
-    </div>
-  </section>
-  <footer><span>NO RECIPES. JUST CURIOSITY.</span><span>Sprint 002 continuation <b>·</b> Kitchen workstations</span></footer>
+  <details class="field-notes"><summary>A few things to try</summary><p>Take an ingredient from a cupboard or prep bin, then tap a pot. Dragging from a bin works too. Tap a round burner knob to step through Off, Low, Medium and High, or drag around its dial. Tap or drag the wooden spoon to stir.</p><p>Take a pot’s ladle and tap an empty clay bowl, or drag the ladle straight to it. Take a finishing ingredient and tap a filled bowl. Put it down, pick up the bowl, and bring it to the serving pass.</p><p>With an ingredient in hand, tap a prep bin to stock or replace it. Use the sink, then tap a pot, bowl or bin to empty it. Escape returns anything in your hand. Drag the floor to pan; scroll or pinch to zoom.</p><p>Prototype supplies are unlimited. The serving pass records bowls locally; customers arrive in a later increment.</p></details>
+  <footer><span>NO RECIPES. JUST CURIOSITY.</span><span>One continuous restaurant</span></footer>
 </main>
 <dialog id="inventory-panel" aria-labelledby="inventory-title">
  <div class="inventory-heading"><div><span class="eyebrow">KITCHEN RESERVES</span><h2 id="inventory-title">Pantry</h2></div><button id="close-storage" aria-label="Close ingredient storage">Close ×</button></div>
@@ -57,7 +33,7 @@
  <p id="inventory-count" role="status"></p><div id="ingredients" aria-label="Stored ingredients"></div>
  <p id="inventory-empty" hidden>No ingredients match this search.</p>
  <p id="inventory-feedback" role="status" aria-live="polite"></p>
- <p class="prototype-note">Unlimited prototype reserves. Spice jars are refilled from the pantry. Special items will be added later.</p>
+ <p class="prototype-note">Unlimited prototype reserves. Spice jars are refilled from the pantry.</p>
 </dialog>
 <script type="module" src="/src/main.ts"></script>
 </body>

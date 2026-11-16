@@ -17,7 +17,7 @@ export class WorldCamera {
     const oldCenter=this.screenToWorld({x:this.width/2,y:this.height/2});
     this.width=width;this.height=height;
     this.minZoom=Math.max(.05,Math.min((width-36)/this.bounds.width,(height-180)/this.bounds.height));
-    if(first)this.view=width<700?'kitchen':'overview';
+    if(first)this.view='kitchen';
     if(this.view==='overview')this.overview(true);
     else if(this.view==='kitchen')this.kitchen(true);
     else this.focus(oldCenter,Math.max(this.minZoom,this.zoom),true);
@@ -50,7 +50,10 @@ export class WorldCamera {
     this.focus({x:this.bounds.x+this.bounds.width/2,y:this.bounds.y+this.bounds.height/2},this.minZoom,immediate);
   }
   kitchen(immediate=false){
-    this.view='kitchen';this.focus(KITCHEN_VIEW.center,Math.min(this.width/KITCHEN_VIEW.width,(this.height-100)/KITCHEN_VIEW.height),immediate);
+    this.view='kitchen';
+    const small=this.width<600;
+    const zoom=Math.min(this.width/KITCHEN_VIEW.width,(this.height-100)/KITCHEN_VIEW.height);
+    this.focus(small?{x:850,y:335}:KITCHEN_VIEW.center,small?Math.max(.55,zoom):zoom,immediate);
   }
   stop(){this.targetZoom=this.zoom;this.targetX=this.offsetX;this.targetY=this.offsetY}
   pan(dx:number,dy:number){this.view='free';this.target(this.zoom,this.offsetX+dx,this.offsetY+dy,true)}
