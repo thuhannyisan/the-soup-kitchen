@@ -7,6 +7,7 @@ import {BUFFER_SLOTS,MAIN_POTS} from '../dist/src/RestaurantLayout.js';
 const binContents=BUFFER_SLOTS.map((s,i)=>({id:['onion','carrot',null,'herbs'][i],...s.position}));
 import {COOKING_POSITION} from '../dist/src/RestaurantLayout.js';
 import {STORAGE_UNITS,FINISHING_STATIONS} from '../dist/src/RestaurantLayout.js';
+import {planToWorld} from '../dist/src/IsoGeometry.js';
 
 async function makeScene(width=1200,height=690){
   const calls=[],listeners={},events=[];
@@ -123,4 +124,28 @@ test('physical storage and bowls select without panning or adding ingredients',a
   const s=FINISHING_STATIONS[4],p=point(s.position.x,s.position.y);listeners.pointerdown(p);listeners.pointerup(p);
   assert.equal(w.selectedStation,'5');assert.equal(scene.offsetX,offset);assert.equal(w.activePot.state.items.length,0);
   scene.externalDrag=true;listeners.pointerdown(point(1300,900));assert.equal(scene.gesture.active,null);
+});
+
+test('floor taps walk in plan coordinates after pan/zoom; drags, pinches and cancellation never issue a walk',async()=>{
+  const {scene,listeners,point,food}=await makeScene(390,600);
+  scene.camera.pan(-45,-15);scene.camera.zoomAt(1.2,{x:195,y:300},true);
+  const destination={x:12,y:6.1},world=planToWorld(destination),tap=point(world.x,world.y);
+  const before={...scene.player.position};listeners.pointerdown(tap);listeners.pointerup(tap);
+  assert.ok(scene.player.moving);assert.ok(Math.hypot(scene.player.destination.x-destination.x,scene.player.destination.y-destination.y)<1e-9);
+  scene.frame(100);assert.notDeepEqual(scene.player.position,before);
+  const route=JSON.stringify(scene.player.route);
+  listeners.pointerdown(tap);listeners.pointermove({...tap,clientX:tap.clientX+40});listeners.pointerup({...tap,clientX:tap.clientX+40});
+  assert.equal(JSON.stringify(scene.player.route),route);assert.equal(scene.followPlayer,false);
+  listeners.pointerdown(tap);listeners.pointercancel();listeners.pointerup(tap);assert.equal(JSON.stringify(scene.player.route),route);
+  const second={...tap,pointerId:2,clientX:tap.clientX+60};
+  listeners.pointerdown(tap);listeners.pointerdown(second);listeners.pointermove({...second,clientX:second.clientX+30});listeners.pointerup(second);listeners.pointerup(tap);
+  assert.equal(JSON.stringify(scene.player.route),route);
+  listeners.pointerdown(food('onion'));listeners.pointerup(food('onion'));assert.equal(JSON.stringify(scene.player.route),route);
+});
+
+test('keyboard walking and stop work without changing cooking or requiring a pointer',async()=>{
+  const {scene,listeners}=await makeScene();let prevented=0;
+  listeners.keydown({key:'d',code:'KeyD',preventDefault(){prevented++;}});assert.ok(scene.player.moving);
+  listeners.keydown({key:' ',code:'Space',preventDefault(){prevented++;}});assert.equal(scene.player.moving,false);assert.equal(prevented,2);
+  assert.equal(scene.workspace.activePot.state.items.length,0);
 });

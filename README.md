@@ -1,12 +1,20 @@
 # The Soup Kitchen — Sprint 002 Restaurant Prototype
 
-## Latest increment: hands-on kitchen equipment
+## Latest increment: tap-to-move player
+
+A simple animated player now walks around the entire restaurant. Tap or click open floor to set a destination; tap again to change it while walking. A route and floor marker show the destination. The player routes around furniture and stays inside the room. All open navigation cells form one connected area, including the kitchen, booths and dining aisles.
+
+The kitchen is 1.5 plan units deeper, with more space between the stove, prep bins and finishing counter. The existing two pots, five finishing bowls, four prep bins, three storage inventories and all 36 planned seats remain. Dragging floor still pans; wheel/pinch zoom still works. The camera keeps a walking player in view unless you manually pan or choose a camera preset. **Player** brings the camera back. With the canvas focused, W/A/S/D choose nearby destinations and Space stops walking.
+
+See [player movement notes](docs/sprint-002-player.md). This increment is on `feature/tap-to-move-player`.
+
+## Hands-on kitchen equipment
 
 Cooking happens in the restaurant itself. The detached Gather, Stove and Finish panels have been removed. Each pot has a circular burner knob, a wooden spoon and a ladle; clay bowls, prep bins, cabinets, the sink and a serving pass are directly interactive. A small in-hand readout explains what the player is carrying. Equipment follows the camera while panning, zooming and resizing, and remains keyboard accessible.
 
 The existing two independent pots, five finishing bowls, four prep bins, 32 ingredients and three searchable storage inventories remain. Supplies and portions are unlimited in this prototype. The serving pass records finished bowls locally; customers are not simulated yet.
 
-See [equipment implementation notes](docs/sprint-002-equipment.md). Previous increments are documented in `docs/`. Work for this increment is on `feature/hands-on-equipment`.
+See [equipment implementation notes](docs/sprint-002-equipment.md). Previous increments are documented in `docs/`.
 
 The repository is dependency-free. Larger gameplay increments use feature branches; see [the development workflow](docs/development-workflow.md).
 
@@ -49,7 +57,7 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 - Take an ingredient and tap a filled bowl to add a finish. Put the ingredient down, pick up the bowl, then tap the serving pass. Alternatively drag a filled bowl directly to the pass.
 - With an ingredient in hand, tap a prep bin to stock or replace it. Use the sink and then tap a pot, bowl or bin to empty it. Carrying a bowl to the sink rinses only that bowl.
 - Put down or Escape returns the held ingredient/tool. A carried bowl goes back to its original station. Pointer cancellation and losing focus cancel drags without adding ingredients or serving bowls.
-- Drag empty floor to pan. Wheel or pinch to zoom. Camera buttons offer alternatives. The initial view is near the kitchen; small screens keep a usable cooking distance and can pan to equipment at the edges. At distant zoom, tap equipment to move closer before using it.
+- Tap empty floor to walk around the restaurant. Drag empty floor to pan. Wheel or pinch to zoom. Player returns the camera to your character. Camera buttons offer alternatives. The initial view is near the kitchen; small screens keep a usable cooking distance and can pan to equipment at the edges. At distant zoom, tap equipment to move closer before using it.
 - Tab through equipment and storage; Enter/Space activates buttons. With the canvas focused, arrow keys pan, +/− zoom and 0 fits the room. Refresh resets this unsaved prototype.
 
 ## Source organization
@@ -58,6 +66,8 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 | --- | --- |
 | `src/KitchenScene.ts` | Canvas renderer, camera scaling, pot hit-testing, steam, falling ingredients and ripples |
 | `src/WorldCamera.ts` | Shared world/screen transform, bounded pan and zoom, overview and kitchen framing |
+| `src/Player.ts` | Simple animated model, plan-space walking, route marker and destination changes |
+| `src/Navigation.ts` | Whole-restaurant A* routing, clearance, exact segment checks and safe path smoothing |
 | `src/Restaurant.ts` | Data-driven static room and furniture, cached separately from cooking effects |
 | `src/RestaurantLayout.ts` | Reference-based room, zones, furniture dimensions, seat approaches and collision geometry |
 | `src/IsoGeometry.ts` | Shared top-down plan to isometric world projection and its inverse |
@@ -100,10 +110,11 @@ The brief provisionally selected Phaser. Registry DNS failed in the available en
 
 ## Verification and limitations
 
+- Current player increment: build and 47 automated checks pass, including whole-floor connectivity and movement/input regressions. The preview-server integration check fails with loopback `EACCES` in this execution environment. The updated browser preview could not be reached, so visual and physical-touch verification remain pending. See the player notes above.
 - Build passed on Node 24.19.0.
-- Twenty-six automated tests pass across camera transforms, seating counts, footprint overlaps, clearance connectivity, cooking, pointer gestures, heat and offline packaging. `npm test` rebuilds first.
+- Automated tests cover camera transforms, seating counts, footprint overlaps, clearance connectivity, cooking, pointer gestures, heat and offline packaging. `npm test` rebuilds first.
 - Additional renderer and packaging tests cover asset loading, animation calls, reset, desktop/mobile hit coordinates, and standalone script syntax.
-- Browser verified: full scene, counter-to-pot dragging, add/heat/stir/reset controls, pan/wheel zoom, presets and geometry overlay. Responsive widths 320/390 and landscape 844 were inspected with no horizontal overflow. A canvas resize bug was found and fixed. Physical touch/pinch and device performance remain untested.
+- Earlier increments were browser verified for the full scene, counter-to-pot dragging, add/heat/stir/reset controls, pan/wheel zoom, presets and geometry overlay. Responsive widths 320/390 and landscape 844 were inspected with no horizontal overflow. A canvas resize bug was found and fixed. Physical touch/pinch and device performance remain untested.
 - No audio, chemistry, customers, persistence, accounts or cloud services. All five ingredients contribute to a blended broth color as simple visual feedback.
 - Artwork is restrained procedural illustration, not photorealistic 3D. Lighting is baked; steam and soup are live. The whole background SVG rasterizes once per image load in the browser.
 

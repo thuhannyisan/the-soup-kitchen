@@ -6,6 +6,9 @@ export {WORLD_BOUNDS,WORLD_SIZE,restaurantLayout} from './RestaurantLayout.js';
 /** Simple placeholders rendered from the same plan-space footprints used by navigation checks. */
 export class Restaurant {
   cache:OffscreenCanvas|null=null;
+  layers=new Map<string,{image:OffscreenCanvas;x:number;y:number}>();
+  sortedProps=[...props].sort((a,b)=>this.depth(a)-this.depth(b));
+  depth(p:PlanProp){return planToWorld({x:p.x+p.width/2,y:p.y+p.depth/2}).y;}
   polygon(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,points:{x:number;y:number}[],fill:string,stroke?:string){
     c.beginPath();points.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.fillStyle=fill;c.fill();
     if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.stroke()}
@@ -25,16 +28,33 @@ export class Restaurant {
   label(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,text:string,x:number,y:number,z=0){
     const p=planToWorld({x,y},z);c.fillStyle='#d8c8a5';c.font='12px Georgia';c.textAlign='center';c.fillText(text,p.x,p.y);c.textAlign='start';
   }
-  draw(c:CanvasRenderingContext2D){
+  draw(c:CanvasRenderingContext2D,actor?:{position:{x:number;y:number};draw:()=>void;drawRoute:()=>void}){
     if(typeof OffscreenCanvas!=='undefined'){
-      if(!this.cache){this.cache=new OffscreenCanvas(WORLD_SIZE.width,WORLD_SIZE.height);this.drawStatic(this.cache.getContext('2d')!)}
-      c.drawImage(this.cache,0,0);return;
-    }
-    this.drawStatic(c);
+      if(!this.cache){this.cache=new OffscreenCanvas(WORLD_SIZE.width,WORLD_SIZE.height);this.drawStatic(this.cache.getContext('2d')!,false)}
+      c.drawImage(this.cache,0,0);
+    }else this.drawStatic(c,false);
+    actor?.drawRoute();
+    // Compare plan axes, not an object's distant corner: a wide stove must not
+    // cover a person standing in front of its middle.
+    const ahead=(prop:PlanProp)=>{const b=footprint(prop);return !!actor&&actor.position.x<b.maxX&&actor.position.y<b.maxY;};
+    for(const prop of this.sortedProps.filter(p=>!ahead(p)))this.drawCachedProp(c,prop);
+    actor?.draw();
+    for(const prop of this.sortedProps.filter(ahead))this.drawCachedProp(c,prop);
   }
-  drawStatic(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D){
+  drawCachedProp(c:CanvasRenderingContext2D,prop:PlanProp){
+      if(typeof OffscreenCanvas==='undefined'){this.drawProp(c,prop);return;}
+      // Each static object is cached separately so the player can pass behind it.
+      if(!this.layers.has(prop.id)){
+        const b=footprint(prop),corners=[{x:b.minX,y:b.minY},{x:b.maxX,y:b.minY},{x:b.maxX,y:b.maxY},{x:b.minX,y:b.maxY}].map(p=>planToWorld(p));
+        const x=Math.floor(Math.min(...corners.map(p=>p.x))-20),y=Math.floor(Math.min(...corners.map(p=>p.y))-Math.max(prop.height,prop.kind==='heater'?176:0)-20);
+        const width=Math.ceil(Math.max(...corners.map(p=>p.x))-x+20),height=Math.ceil(Math.max(...corners.map(p=>p.y))-y+20);
+        const image=new OffscreenCanvas(width,height),ctx=image.getContext('2d')!;ctx.translate(-x,-y);this.drawProp(ctx,prop);this.layers.set(prop.id,{image,x,y});
+      }
+      const layer=this.layers.get(prop.id)!;c.drawImage(layer.image,layer.x,layer.y);
+  }
+  drawStatic(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,includeProps=true){
     this.rect(c,{x:13,y:7,width:26,depth:14},0,'#777e63','#b4aa80');
-    this.rect(c,{x:5.5,y:2.8,width:11,depth:5.6},.1,'#636f5c');
+    this.rect(c,{x:5.5,y:3.55,width:11,depth:7.1},.1,'#636f5c');
     for(let x=0;x<=26;x+=1)this.line(c,{x,y:0},{x,y:14},0,'#cad0a622',1);
     for(let y=0;y<=14;y+=1)this.line(c,{x:0,y},{x:26,y},0,'#243d2a33',1);
     // Full rear walls, low cutaway near walls. Entrance is a real gap in the north wall.
@@ -54,8 +74,8 @@ export class Restaurant {
     // A simple open door leaf, deliberately not a closed-door collision obstacle.
     this.box(c,{x:11.95,y:.8,width:.15,depth:1.6},121,'#a39571','#758465');
     this.label(c,'ENTRANCE',13,1.3);
-    this.label(c,'KITCHEN ACCESS',11.5,4.7);
-    for(const p of [...props].sort((a,b)=>planToWorld({x:a.x+a.width/2,y:a.y+a.depth/2}).y-planToWorld({x:b.x+b.width/2,y:b.y+b.depth/2}).y))this.drawProp(c,p);
+    this.label(c,'KITCHEN ACCESS',11.5,6.1);
+    if(includeProps)for(const p of this.sortedProps)this.drawProp(c,p);
     this.line(c,{x:0,y:14},{x:26,y:14},4,'#b3a781',6);this.line(c,{x:26,y:0},{x:26,y:14},4,'#b3a781',6);
     this.label(c,'DINING',12.8,13.75);
   }
