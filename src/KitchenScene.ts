@@ -44,6 +44,7 @@ export class KitchenScene {
   restaurant = new Restaurant();
   player = new Player();
   customers:Customers;
+  get clock(){return this.customers.clock;}
   followPlayer=false;
   pointers = new Map<number,Point>();
   pinch:{distance:number;mid:Point}|null=null;
@@ -73,6 +74,7 @@ export class KitchenScene {
   constructor(workspace:KitchenWorkspace, changed:(event:KitchenEvent)=>void) {
     this.workspace = workspace;
     this.customers = new Customers(workspace,Math.random,this.player.navigation);
+    document.addEventListener?.('visibilitychange',()=>{this.last=0;});
     this.changed = changed;
     this.canvas = document.createElement('canvas');
     this.canvas.setAttribute('role','img');
@@ -480,9 +482,13 @@ export class KitchenScene {
 
   frame(time:number) {
     this.time=time;
+    const elapsed=this.last===0?0:Math.max(0,time-this.last)/1000;
     const dt=Math.min(Math.max(time-this.last,0),50);this.last=time;
     this.player.update(dt/1000);
-    if(this.customers.update(dt/1000))this.changed({kind:'customer-seated'});
+    if(this.customers.update(document.hidden?0:elapsed))this.changed({kind:'customer-seated'});
+    const clockReadout=document.getElementById('service-clock'),phaseReadout=document.getElementById('service-phase');
+    if(clockReadout&&clockReadout.textContent!==this.clock.label)clockReadout.textContent=this.clock.label;
+    if(phaseReadout&&phaseReadout.textContent!==this.clock.phase)phaseReadout.textContent=this.clock.phase;
     const stirPose=this.getStirPose(time);if(!stirPose)this.stirAction=null;
     if(this.followPlayer&&this.player.moving&&!this.gesture.active&&!this.externalDrag){
       const world=planToWorld(this.player.position,40),p=this.camera.worldToScreen(world);

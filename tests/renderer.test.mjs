@@ -12,7 +12,7 @@ import {equipmentApproaches} from '../dist/src/EquipmentReach.js';
 import {KitchenInteraction} from '../dist/src/KitchenInteraction.js';
 
 async function makeScene(width=1200,height=690){
-  const calls=[],listeners={},events=[];
+  const calls=[],listeners={},events=[],documentListeners={};
   const gradient={addColorStop(){}};
   const ctx=new Proxy({createRadialGradient:()=>gradient},{
     get:(obj,key)=>key in obj?obj[key]:(...args)=>calls.push([key,...args]),
@@ -22,7 +22,8 @@ async function makeScene(width=1200,height=690){
   const captured=new Set();
   const canvas={setAttribute(){},addEventListener(name,fn){listeners[name]=fn},style:{},getContext:()=>ctx,
     getBoundingClientRect:()=>({left:17,top:23}),setPointerCapture(id){captured.add(id)},hasPointerCapture:id=>captured.has(id),releasePointerCapture(id){captured.delete(id)}};
-  globalThis.document={createElement:()=>canvas,getElementById:id=>id==='game'?host:{textContent:''}};
+  const readouts=new Map();
+  globalThis.document={createElement:()=>canvas,addEventListener(name,fn){documentListeners[name]=fn;},getElementById:id=>{if(id==='game')return host;if(!readouts.has(id))readouts.set(id,{textContent:''});return readouts.get(id);}};
   globalThis.ResizeObserver=class{observe(){}};
   globalThis.Image=class{set src(v){this.url=v;queueMicrotask(()=>this.onload())}};
   globalThis.devicePixelRatio=2;globalThis.requestAnimationFrame=()=>0;
@@ -35,8 +36,18 @@ async function makeScene(width=1200,height=690){
   const point=(x,y,pointerId=1)=>({clientX:17+scene.offsetX+x*scene.zoom,clientY:23+scene.offsetY+y*scene.zoom,pointerId,pointerType:'touch',button:0});
   const food=(id,pid=1)=>{const p=binContents.find(p=>p.id===id);return point(p.x,p.y,pid)};
   const pot=(pid=1)=>point(COOKING_POSITION.x,COOKING_POSITION.y,pid);
-  return {scene,state,canvas,host,listeners,calls,events,point,food,pot};
+  return {scene,state,canvas,host,listeners,calls,events,point,food,pot,documentListeners,readouts};
 }
+
+test('live clock uses real elapsed time independently of the animation cap and pauses in a hidden tab',async()=>{
+  const {scene,documentListeners,readouts}=await makeScene();
+  scene.frame(1000);assert.equal(readouts.get('service-clock').textContent,'06:00');assert.equal(readouts.get('service-phase').textContent,'Prep');
+  scene.frame(6000);assert.equal(readouts.get('service-clock').textContent,'06:01');assert.equal(scene.customers.parties.length,0);
+  document.hidden=true;documentListeners.visibilitychange();scene.frame(10000);scene.frame(15000);assert.equal(scene.clock.label,'06:01');
+  document.hidden=false;documentListeners.visibilitychange();scene.frame(20000);assert.equal(scene.clock.label,'06:01');
+  scene.frame(25000);assert.equal(scene.clock.label,'06:02');
+  scene.clock.minutes=10*60;scene.frame(25016);assert.equal(readouts.get('service-phase').textContent,'Lunch rush');
+});
 
 test('a carried bowl disappears from prep and a placed bowl renders only at the selected chair',async()=>{
   const {scene,calls}=await makeScene(),w=scene.workspace,i=new KitchenInteraction(w),draws=[];
