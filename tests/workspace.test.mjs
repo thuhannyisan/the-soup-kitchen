@@ -20,10 +20,10 @@ test('five reusable bowls accept snapshots from either pot and isolate garnishes
   w.selectIngredient('onion');w.addToPot('a');assert.deepEqual(w.stations[0].portion.items,['carrot']);
   w.selectIngredient('herbs');w.garnish();w.selectStation('2');w.selectIngredient('mushroom');w.addToPot('b');w.ladle();
   assert.equal(w.stations[1].portion.source,'Pot B');assert.deepEqual(w.stations[1].portion.garnishes,[]);
-  w.selectStation('1');assert.equal(w.ladle().ok,false);assert.equal(w.serve().ok,true);
+  w.selectStation('1');assert.equal(w.ladle().ok,false);assert.ok(w.pickUpBowl('1').ok);assert.equal(w.serve('counter-chair-1').ok,true);
   assert.equal(w.stations[0].portion,null);assert.ok(w.stations[1].portion);assert.equal(w.completed[0].portion.garnishes[0],'herbs');
   w.ladle();w.selectIngredient('tomato');w.garnish();assert.deepEqual(w.completed[0].portion.garnishes,['herbs']);
-  for(const id of ['3','4','5']){w.selectStation(id);assert.equal(w.ladle().ok,true);assert.equal(w.serve().ok,true);assert.equal(w.activeStation.portion,null)}
+  for(const id of ['3','4','5']){w.selectStation(id);assert.equal(w.ladle().ok,true);assert.ok(w.pickUpBowl(id).ok);assert.equal(w.serve(`regular-${Number(id)-2}-n`).ok,true);assert.equal(w.activeStation.portion,null)}
   assert.equal(w.selectStation('missing').ok,false);assert.equal(w.selectedStation,'5');
 });
 test('every ingredient has one storage category and buffer replacements require explicit intent',()=>{

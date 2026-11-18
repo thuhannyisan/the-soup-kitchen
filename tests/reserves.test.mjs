@@ -29,10 +29,10 @@ test('bulk refill makes the same spice usable through cupboard, bin, both pots a
  assert.equal(w.refillSpice('black-pepper').ok,true);assert.equal(w.refillSpice('black-pepper').ok,true);
  assert.equal(w.selectIngredient('black-pepper').ok,true);assert.equal(w.stock('3').ok,true);
  for(const pot of ['a','b'])assert.equal(w.addToPot(pot).ok,true);
- w.ladle();w.garnish();w.serve();w.activePot.state.reset();
+ w.ladle();w.garnish();w.pickUpBowl(w.selectedStation);w.serve('counter-chair-1');w.activePot.state.reset();
  assert.deepEqual(w.completed[0].portion.items,['black-pepper']);assert.deepEqual(w.completed[0].portion.garnishes,['black-pepper']);
  assert.equal(w.buffer[2].ingredient,'black-pepper');assert.equal(w.storage('unknown').ok,false);assert.equal(w.openStorage,'cupboard');
 });
 test('every stocked ingredient passes through a pot and an independent finished serving',()=>{
- for(const item of ingredients){const w=new KitchenWorkspace();if(item.spice)w.refillSpice(item.id);assert.ok(w.selectIngredient(item.id).ok);assert.ok(w.addToPot().ok);assert.ok(w.ladle().ok);assert.ok(w.garnish().ok);assert.ok(w.serve().ok);assert.deepEqual(w.completed[0].portion.items,[item.id])}
+ for(const item of ingredients){const w=new KitchenWorkspace();if(item.spice)w.refillSpice(item.id);assert.ok(w.selectIngredient(item.id).ok);assert.ok(w.addToPot().ok);assert.ok(w.ladle().ok);assert.ok(w.garnish().ok);assert.ok(w.pickUpBowl(w.selectedStation).ok);assert.ok(w.serve('counter-chair-1').ok);assert.deepEqual(w.completed[0].portion.items,[item.id])}
 });

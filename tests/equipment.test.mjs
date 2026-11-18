@@ -15,14 +15,16 @@ test('ladle carries a snapshot from its own pot and cannot overwrite a filled bo
   assert.ok(i.touchBowl('4').ok);assert.deepEqual(w.stations[3].portion.items,['herbs']);
 });
 
-test('a finished bowl is carried to the pass, served once, and leaves other bowls and pots intact',()=>{
+test('a finished bowl is carried to its chair, served once, and leaves other bowls and pots intact',()=>{
   const w=new KitchenWorkspace(),i=new KitchenInteraction(w);
   assert.equal(i.deliver().ok,false);i.takeIngredient('carrot');w.addToPot('b');i.equip('ladle');i.scoop('b');i.touchBowl('2');
   i.takeIngredient('herbs');assert.ok(i.touchBowl('2').ok);assert.equal(i.hand,null);
   i.putDown();i.touchBowl('2');assert.equal(i.hand.kind,'bowl');assert.equal(i.scoop('a').ok,false);
-  w.selectStation('5');assert.ok(i.deliver().ok);assert.equal(i.deliver().ok,false);
+  assert.equal(w.stations[1].portion,null);assert.deepEqual(i.carriedItem().portion.garnishes,['herbs']);
+  w.selectStation('5');assert.ok(i.deliver('counter-chair-1').ok);assert.equal(i.deliver('counter-chair-1').ok,false);
   assert.equal(w.servedCount,1);assert.equal(w.completed[0].station,'2');assert.deepEqual(w.completed[0].portion.garnishes,['herbs']);
   assert.equal(w.stations[1].portion,null);assert.deepEqual(w.pots[1].state.items,['carrot']);
+  assert.deepEqual(w.diningSpots.find(s=>s.id==='counter-chair-1').portion.garnishes,['herbs']);
 });
 
 test('putting down returns equipment without discarding bowls and sink targets only the carried bowl',()=>{

@@ -105,6 +105,12 @@ export class Restaurant {
       }return;
     }
     if(p.kind==='hood'){this.box(c,r,p.height,'#9ca28a','#657460',p.height-25);return}
+    if(p.kind==='trash'){
+      this.box(c,r,p.height,'#879383','#4b5d50');
+      this.rect(c,{...r,width:r.width*.72,depth:r.depth*.72},p.height+1,'#263a30','#b4bd9b');
+      const q=planToWorld({x:p.x,y:p.y+p.depth/2},20);
+      c.fillStyle='#d7d0a5';c.font='bold 11px Arial';c.textAlign='center';c.fillText('BIN',q.x,q.y);c.textAlign='start';return;
+    }
     this.box(c,r,p.height,p.id==='counter-front'?'#a8afa0':p.kind==='fridge'?'#9ba795':p.kind==='counter'?'#b09c73':p.kind==='heater'?'#5e6d60':'#a9afa0',p.kind==='counter'?'#69785a':'#657561');
     if(p.kind==='range')for(const dx of [-1.15,1.15]){
       const q=planToWorld({x:p.x+dx,y:p.y},p.height+1);c.fillStyle='#2e4335';c.beginPath();c.ellipse(q.x,q.y,22,10,0,0,Math.PI*2);c.fill();

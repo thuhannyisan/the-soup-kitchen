@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {KitchenWorkspace} from '../dist/src/KitchenWorkspace.js';
 import {KitchenInteraction} from '../dist/src/KitchenInteraction.js';
 import {EquipmentControls} from '../dist/src/EquipmentControls.js';
-import {MAIN_POTS,FINISHING_STATIONS} from '../dist/src/RestaurantLayout.js';
+import {MAIN_POTS,FINISHING_STATIONS,SERVING_SPOTS} from '../dist/src/RestaurantLayout.js';
 import {canUseEquipment,equipmentApproaches} from '../dist/src/EquipmentReach.js';
 import {Player} from '../dist/src/Player.js';
 import {storedIngredients} from '../dist/src/ingredients.js';
@@ -29,6 +29,36 @@ function setup(){
   const fire=(b,event,x=22,y=22,pointerId=1)=>b.listeners[event]({clientX:x,clientY:y,pointerId,button:0,preventDefault(){}});
   return {w,scene,controls,interaction,button,fire};
 }
+
+test('physical chair spots place once after walking; occupied taps and cancelled gestures keep the next bowl in hand',()=>{
+  const {w,scene,controls,interaction,button,fire}=setup();
+  assert.equal(controls.entries.some(e=>e.kind==='pass'),false);
+  assert.equal(controls.entries.filter(e=>e.kind==='seat').length,36);
+  w.selectIngredient('carrot');w.addToPot('a');w.selectedIngredient=null;w.ladle();
+  scene.player.position=equipmentApproaches('station','1')[0];controls.activate('station','1');
+  const id='regular-1-n',spot=button('seat',id);
+  controls.activate('seat',id);assert.equal(w.servedCount,0);assert.deepEqual(scene.approaches.at(-1),{kind:'seat',id});
+  scene.player.position=equipmentApproaches('seat',id)[0];
+  fire(spot,'pointerdown');fire(spot,'pointerup');fire(spot,'click');assert.equal(w.servedCount,1);
+  controls.refresh();assert.equal(spot.dataset.occupied,'true');assert.match(spot.title,/cannot replace/);
+  w.ladle();scene.player.position=equipmentApproaches('station','1')[0];controls.activate('station','1');
+  scene.player.position=equipmentApproaches('seat',id)[0];
+  const before=JSON.stringify(w);fire(spot,'pointerdown');fire(spot,'pointerup');fire(spot,'click');
+  assert.equal(JSON.stringify(w),before);assert.equal(interaction.hand.kind,'bowl');
+  const free=button('seat','regular-1-s');scene.player.position=equipmentApproaches('seat','regular-1-s')[0];
+  fire(free,'pointerdown');fire(free,'pointercancel');fire(free,'pointerup');
+  assert.equal(w.servedCount,1);assert.equal(interaction.hand.kind,'bowl');
+  controls.activate('trash','trash');assert.equal(w.discardedCount,0);
+  scene.player.position=equipmentApproaches('trash','trash')[0];controls.activate('trash','trash');
+  assert.equal(w.discardedCount,1);assert.equal(w.servedCount,1);assert.equal(interaction.hand,null);
+  for(const zoom of [.36,.7,1.5]){
+    scene.zoom=zoom;controls.position();
+    for(const a of SERVING_SPOTS)for(const b of SERVING_SPOTS){if(a===b)continue;
+      const target=button('seat',b.id),dx=Math.abs(a.position.x-b.position.x)*zoom,dy=Math.abs(a.position.y-b.position.y)*zoom;
+      assert.ok(dx>parseFloat(target.style.width)/2||dy>parseFloat(target.style.height)/2,'seat center is outside adjacent hit areas');
+    }
+  }
+});
 
 test('nearby bin drags commit once; an equipped ladle must scoop a pot before it can fill a nearby bowl',()=>{
   const {w,scene,controls,interaction,button,fire}=setup(),bin=button('buffer','2'),pot=MAIN_POTS[1].position;
@@ -82,8 +112,8 @@ test('range checks remain active for held items, inventory selection, serving, r
   for(const res of [interaction.takeIngredient('carrot'),interaction.turnHeat('a',3),interaction.scoop('a'),interaction.touchBowl('1'),interaction.sink(),interaction.stock('1')])assert.equal(res.ok,false);
   interaction.hand={kind:'bowl',station:'1'};assert.equal(interaction.deliver().ok,false);assert.equal(JSON.stringify(w),before);
   scene.player.position=equipmentApproaches('station','1')[0];interaction.hand=null;
-  const bowl=button('station','1'),pass=controls.entries.find(e=>e.kind==='pass').position;
-  fire(bowl,'pointerdown');fire(bowl,'pointermove',pass.x,pass.y);fire(bowl,'pointerup',pass.x,pass.y);fire(bowl,'click');
+  const bowl=button('station','1'),spot=controls.entries.find(e=>e.kind==='seat').position;
+  fire(bowl,'pointerdown');fire(bowl,'pointermove',spot.x,spot.y);fire(bowl,'pointerup',spot.x,spot.y);fire(bowl,'click');
   assert.equal(w.servedCount,0);assert.ok(w.stations[0].portion);assert.equal(interaction.hand,null);
   scene.player.position=equipmentApproaches('storage','pantry')[0];assert.ok(interaction.takeIngredient('carrot').ok);
 });
@@ -125,7 +155,7 @@ test('all current cupboard spices travel through nearby storage, prep cups, both
     walk('tool','ladle');controls.activate('tool','ladle');walk('pot','a');controls.activate('pot','a');walk('station','1');controls.activate('station','1');assert.ok(w.stations[0].portion);
     walk('storage','cupboard');controls.activate('storage','cupboard');assert.ok(interaction.useStorageItem(item.id,'take').ok);w.openStorage=null;
     walk('station','1');controls.activate('station','1');assert.deepEqual(w.stations[0].portion.garnishes,[item.id]);
-    interaction.putDown();controls.activate('station','1');walk('pass','pass');controls.activate('pass','pass');
+    interaction.putDown();controls.activate('station','1');walk('seat','counter-chair-1');controls.activate('seat','counter-chair-1');
     assert.equal(w.servedCount,1);assert.deepEqual(w.completed[0].portion.garnishes,[item.id]);
   }
 });

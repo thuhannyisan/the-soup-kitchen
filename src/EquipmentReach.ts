@@ -1,4 +1,4 @@
-import {MAIN_POTS,BUFFER_SLOTS,FINISHING_STATIONS,WALL_TOOLS,anchors,props} from './RestaurantLayout.js';
+import {MAIN_POTS,BUFFER_SLOTS,FINISHING_STATIONS,WALL_TOOLS,SERVING_SPOTS,TRASH_CAN,anchors} from './RestaurantLayout.js';
 import {clearWalk} from './Navigation.js';
 import type {WorldPoint} from './worldTypes.js';
 
@@ -20,11 +20,9 @@ export function equipmentApproaches(kind:string,id:string):WorldPoint[]{
     const point=id==='pantry'?anchors.pantryApproach:id==='fridge'?anchors.fridgeApproach:id==='cupboard'?anchors.storageApproach:null;
     return point?[point]:[];
   }
-  if(kind==='sink')return [anchors.washApproach,{x:.9,y:5.9}];
-  if(kind==='pass'){
-    const counter=props.find(p=>p.id==='counter-front')!;
-    return [{x:9.8,y:counter.y-1}];
-  }
+  if(kind==='sink')return [anchors.washApproach];
+  if(kind==='trash')return id===TRASH_CAN.id?[TRASH_CAN.approach]:[];
+  if(kind==='seat'){const spot=SERVING_SPOTS.find(s=>s.id===id);return spot?[spot.approach]:[];}
   return [];
 }
 
