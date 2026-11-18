@@ -1,5 +1,5 @@
 import {planToWorld} from './IsoGeometry.js';
-import {ROOM,props,windows,zones,seats,anchors,footprint,aisle,WORLD_SIZE} from './RestaurantLayout.js';
+import {ROOM,props,windows,zones,seats,anchors,footprint,aisle,WORLD_SIZE,seatSurfaceHeight} from './RestaurantLayout.js';
 import type {PlanProp,PlanRect} from './RestaurantLayout.js';
 export {WORLD_BOUNDS,WORLD_SIZE,restaurantLayout} from './RestaurantLayout.js';
 
@@ -28,7 +28,7 @@ export class Restaurant {
   label(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,text:string,x:number,y:number,z=0){
     const p=planToWorld({x,y},z);c.fillStyle='#d8c8a5';c.font='12px Georgia';c.textAlign='center';c.fillText(text,p.x,p.y);c.textAlign='start';
   }
-  draw(c:CanvasRenderingContext2D,actor?:{position:{x:number;y:number};draw:()=>void;drawRoute:()=>void},guests:{position:{x:number;y:number};draw:()=>void}[]=[]){
+  draw(c:CanvasRenderingContext2D,actor?:{position:{x:number;y:number};draw:()=>void;drawRoute:()=>void},guests:{position:{x:number;y:number};draw:()=>void;seatId?:string}[]=[]){
     if(typeof OffscreenCanvas!=='undefined'){
       if(!this.cache){this.cache=new OffscreenCanvas(WORLD_SIZE.width,WORLD_SIZE.height);this.drawStatic(this.cache.getContext('2d')!,false)}
       c.drawImage(this.cache,0,0);
@@ -48,7 +48,10 @@ export class Restaurant {
       // Distant objects cannot occlude this actor. Constraining them anyway can
       // create false cycles between guests at opposite ends of long tables.
       if(point.x+22<Math.min(...corners.map(v=>v.x))||point.x-22>Math.max(...corners.map(v=>v.x))||point.y+8<Math.min(...corners.map(v=>v.y))-prop.height||point.y-95>Math.max(...corners.map(v=>v.y)))continue;
-      const ahead=person.position.x<b.maxX&&person.position.y<b.maxY;
+      const ownSeat='seatId' in person&&person.seatId===prop.id;
+      // A backrest on the far side of the cushion is behind its sitter. The
+      // near-facing backrest still covers the lower body as it should.
+      const ahead=ownSeat?prop.facing==='north'||prop.facing==='west':person.position.x<b.maxX&&person.position.y<b.maxY;
       const from=ahead?count+a:p,to=ahead?p:count+a;links[from].push(to);incoming[to]++;
     }
     const pending=new Set(items.map((_,i)=>i));
@@ -114,7 +117,7 @@ export class Restaurant {
       return;
     }
     if(p.kind==='chair'||p.kind==='stool'||p.kind==='bench'){
-      const seatHeight=p.kind==='bench'?29:p.kind==='stool'?39:28;
+      const seatHeight=seatSurfaceHeight(p.kind);
       for(const dx of [-p.width*.32,p.width*.32])for(const dy of [-p.depth*.3,p.depth*.3])this.box(c,{x:p.x+dx,y:p.y+dy,width:.1,depth:.1},seatHeight,'#8d7952','#4b4935');
       this.box(c,r,seatHeight,p.kind==='bench'?'#899477':'#a48c5d','#686a4d',seatHeight-5);
       if(p.kind!=='stool'){

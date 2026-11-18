@@ -502,7 +502,7 @@ export class KitchenScene {
     c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;
     c.fillStyle='#293127';c.fillRect(0,0,this.width,this.height);
     c.translate(this.offsetX,this.offsetY);c.scale(this.zoom,this.zoom);
-    this.restaurant.draw(c,{position:this.player.position,draw:()=>this.player.draw(c,this.reducedMotion,this.getCarried(),this.images,!!stirPose),drawRoute:()=>{this.player.drawRoute(c);this.drawWallTools();}},this.customers.guests.map(g=>({position:g.position,draw:()=>this.customers.draw(c,g,this.reducedMotion)})));
+    this.restaurant.draw(c,{position:this.player.position,draw:()=>this.player.draw(c,this.reducedMotion,this.getCarried(),this.images,!!stirPose),drawRoute:()=>{this.player.drawRoute(c);this.drawWallTools();}},this.customers.visibleGuests.map(g=>({position:g.position,seatId:g.phase==='sitting'||g.phase==='seated'?g.seat.id:undefined,draw:()=>this.customers.draw(c,g,this.reducedMotion)})));
     if(this.showGeometry)this.restaurant.drawGeometry(c);
     for(const pot of MAIN_POTS){
       this.renderingPot=pot.id;this.simmer.update(dt/1000,this.state.heat,this.state.items);

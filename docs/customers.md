@@ -22,9 +22,13 @@ The random distribution puts 80% of gaps in the usual range, 10% in the lower ta
 
 A party reserves an entire available table atomically before entering, including unused chairs. Unrelated parties cannot join that table. The four single counter places are independent and do not accept groups. Customers prefer the smallest suitable table and choose randomly among suitable tables and seats. Groups never split over different tables or shrink to fit.
 
-All members of a party arrive in the same event. They queue in a spaced line outside the north entrance and file to their seats one at a time, preventing collisions with one another and earlier parties. A new party can arrive while an earlier one walks. Existing navigation protects seated customers and furniture. Sitting takes 0.65 seconds and occupancy is assigned only when it completes.
+All members of a party arrive in the same event. They wait off-scene in a spaced line and file through the north entrance to their seats one at a time, preventing collisions with one another and earlier parties. Waiting customers are not rendered until they reach interior floor; the scene has no exterior floor on which to draw a visible queue. A new party can arrive while an earlier one walks. Existing navigation protects seated customers and furniture. Sitting takes 0.65 seconds and occupancy is assigned only when it completes.
 
 A seated customer accepts one bowl at their own table position. Serving a queued/walking customer, empty chair or already served place preserves the carried bowl. Seat markers remain invisible. Customers have no dialogue, orders, eating, departures or clearing yet. Occupied tables remain reserved until refresh, so spare chairs on a claimed table stay unused and a session can stop admitting guests before all 36 seats are filled.
+
+## Customer rendering
+
+Seated models use the same cushion height as their chair or bench. Their hips sit at that surface, knees bend forward, feet stay near the floor, and the torso rises above the tabletop. A far-side backrest (south/east-facing chair) draws behind its sitter; a near-side backrest (north/west-facing chair) draws in front. This prevents chair backs from covering the entire torso. All 36 seats and a queued entrance group were compared using the real scene drawing paths rendered directly for inspection; this is a geometry/render check rather than an interactive browser playthrough.
 
 ## Verification
 
