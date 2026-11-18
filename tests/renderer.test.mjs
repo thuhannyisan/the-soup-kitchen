@@ -39,7 +39,7 @@ async function makeScene(width=1200,height=690){
 }
 
 test('a carried bowl disappears from prep and a placed bowl renders only at the selected chair',async()=>{
-  const {scene}=await makeScene(),w=scene.workspace,i=new KitchenInteraction(w),draws=[];
+  const {scene,calls}=await makeScene(),w=scene.workspace,i=new KitchenInteraction(w),draws=[];
   scene.getCarried=()=>i.carriedItem();scene.drawBowl=(position,portion,scale=1)=>draws.push({position,portion,scale});
   w.selectIngredient('carrot');w.addToPot('a');w.selectedIngredient=null;w.ladle();
   i.touchBowl('1');scene.drawWorkstations();
@@ -48,6 +48,8 @@ test('a carried bowl disappears from prep and a placed bowl renders only at the 
   assert.equal(draws.length,6);const served=draws.filter(d=>d.portion);
   assert.equal(served.length,1);assert.equal(served[0].position,SERVING_SPOTS.find(s=>s.id==='counter-chair-2').position);
   assert.deepEqual(served[0].portion.items,['carrot']);
+  assert.ok(!calls.some(([method,text])=>method==='fillText'&&/^\d+$/.test(text)),'seat numbers are never drawn');
+  for(const spot of SERVING_SPOTS)assert.ok(!calls.some(([method,x,y])=>method==='ellipse'&&x===spot.position.x&&y===spot.position.y),'empty seat spots have no drawn circles');
 });
 
 test('renderer loads local assets, maps nonzero canvas offsets and high-DPI mobile coordinates',async()=>{

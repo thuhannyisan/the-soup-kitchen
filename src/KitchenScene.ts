@@ -327,14 +327,9 @@ export class KitchenScene {
       this.worldLabel(`BOWL ${station.id}`,p.x,p.y+38,11);
     }
     for(const spot of SERVING_SPOTS){
-      const portion=this.workspace.diningSpots.find(s=>s.id===spot.id)!.portion,p=spot.position;
-      const carrying=this.getCarried()?.kind==='bowl';
-      if(portion)this.drawBowl(p,portion,.65);
-      else{
-        this.ellipse(p.x,p.y,20,10,'#d4c49844');c.lineWidth=carrying?2:1;
-        this.ellipse(p.x,p.y,20,10,carrying?'#edd49b':'#ece0bb88',true);
-      }
-      this.worldLabel(String(spot.number),p.x+(portion?23:0),p.y+3,9);
+      const portion=this.workspace.diningSpots.find(s=>s.id===spot.id)!.portion;
+      // Place settings stay invisible until an actual bowl is put on the table.
+      if(portion)this.drawBowl(spot.position,portion,.65);
     }
     for(const unit of STORAGE_UNITS){const p=unit.position;if(this.workspace.openStorage===unit.id){c.lineWidth=2;this.ellipse(p.x,p.y,32,14,'#e4c589',true)}}
   }

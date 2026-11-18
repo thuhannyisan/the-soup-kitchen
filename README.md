@@ -2,7 +2,7 @@
 
 ## Latest increment: serving each chair and discarding mistakes
 
-All 36 seats now have an individually numbered bowl spot on the surface directly in front of them. Each seat has capacity for one customer and its own bowl state. Tap a filled finishing bowl to carry it, walk to a chair (or tap its distant spot to walk over), then tap the empty spot to place it. The shared serving pass is removed. A placed bowl stays visible and blocks any second bowl or replacement. Other seats at the same table remain independent.
+All 36 seats now have an individually mapped, invisible bowl spot on the surface directly in front of them. Each seat has capacity for one customer and its own bowl state. Tap a filled finishing bowl to carry it, walk to a chair (or tap its distant spot to walk over), then tap the empty spot to place it. The shared serving pass is removed. A placed bowl stays visible and blocks any second bowl or replacement. Other seats at the same table remain independent.
 
 A metal trash can beside the sink discards the carried bowl and makes its finishing station available again. Escape/Put down returns the original soup to its reserved finishing station. Carried bowls disappear from the prep surface and keep their own soup and garnishes. Picking up ingredients or another tool cannot silently lose a carried bowl. No bowl teleporting through drag-and-drop.
 
@@ -80,7 +80,7 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 - Touch a physical pantry, fridge or overhead spice cupboard to open its searchable inventory. Take an ingredient, then tap either pot to add it. Tap a stocked prep bin to take its ingredient, or drag the ingredient into a pot or filled bowl.
 - Turn each circular stove knob by dragging around its dial. Tap to cycle Off, Low, Medium and High. Focus a knob and use arrow keys, Home or End for keyboard control. Each burner affects only its own pot.
 - Equip the wall spatula, then tap either pot to stir. Equip the wall ladle, tap either pot to scoop, then tap an empty clay bowl to pour. The ladle carries a snapshot and stays equipped after pouring.
-- Take an ingredient and tap a filled bowl to add a finish. Put the ingredient down, pick up the bowl, then walk to and tap an empty numbered chair spot. Occupied spots reject replacement. Carry an unwanted bowl to the trash can beside the sink and tap to discard.
+- Take an ingredient and tap a filled bowl to add a finish. Put the ingredient down, pick up the bowl, then walk to and tap the empty table space directly in front of a chair. Occupied spots reject replacement. Carry an unwanted bowl to the trash can beside the sink and tap to discard.
 - With an ingredient in hand, tap an empty bin to stock it, or double tap a bin to place or swap. Use the sink and then tap a pot, bowl or bin to empty it. Carrying a bowl to the sink rinses only that bowl.
 - Put down or Escape returns the held ingredient/tool. A carried bowl goes back to its original station. Pointer cancellation and losing focus cancel drags without adding ingredients or serving bowls.
 - Tap empty floor to walk around the restaurant. Drag empty floor to pan. Wheel or pinch to zoom. Player returns the camera to your character. Camera buttons offer alternatives. The initial view is near the kitchen; small screens keep a usable cooking distance and can pan to equipment at the edges. At distant zoom, tap equipment to move closer before using it.
