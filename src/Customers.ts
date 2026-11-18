@@ -1,5 +1,5 @@
 import {Navigation} from './Navigation.js';
-import {anchors,seats} from './RestaurantLayout.js';
+import {anchors,seats,props,NAV_RADIUS,seatSurfaceHeight} from './RestaurantLayout.js';
 import {planToWorld} from './IsoGeometry.js';
 import {ServiceClock,SERVICE_DAY,arrivalDelay} from './ServiceClock.js';
 import type {Seat} from './RestaurantLayout.js';
@@ -18,6 +18,9 @@ const customerClothes=['#718a85','#b38361','#8c7894','#a39b65','#687da0','#a56f6
  * scheduling runs on the service clock independently of seating duration. */
 export class Customers {
   guests:Customer[]=[];
+  // The room has no exterior floor. Keep the off-scene waiting line out of
+  // both rendering and furniture depth sorting until a guest steps inside.
+  get visibleGuests(){return this.guests.filter(g=>g.phase!=='queued'&&g.position.y>=NAV_RADIUS);}
   navigation:Navigation;
   parties:Party[]=[];
   clock:ServiceClock;
@@ -105,25 +108,29 @@ export class Customers {
     return changed;
   }
   draw(c:CanvasRenderingContext2D,g:Customer,reducedMotion=false){
+    if(g.phase==='queued'||g.position.y<NAV_RADIUS)return;
     const p=planToWorld(g.position),sitting=g.phase==='sitting'||g.phase==='seated',t=sitting?g.sit:0;
     const walk=!sitting&&!reducedMotion?Math.sin(g.stride):0,direction=customerDirections[g.seat.facing as keyof typeof customerDirections];
-    const f=planToWorld(direction),o=planToWorld({x:0,y:0}),dx=(f.x-o.x)*.2,dy=(f.y-o.y)*.2;
+    const f=planToWorld(direction),o=planToWorld({x:0,y:0}),dx=(f.x-o.x)*.35,dy=(f.y-o.y)*.35;
+    const surface=seatSurfaceHeight(props.find(p=>p.id===g.seat.id)!.kind);
+    const hip=27+(surface-27)*t,shoulder=hip+31+3*t,head=hip+47+6*t;
     const oval=(x:number,y:number,rx:number,ry:number,color:string)=>{c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();};
     c.save();c.translate(p.x,p.y);oval(0,1,14,7,'#172a2344');
     c.lineCap='round';
     for(const side of [-1,1]){
-      c.strokeStyle='#444c43';c.lineWidth=7;c.beginPath();c.moveTo(side*5,-26-t*2);c.lineTo(side*6+dx*t,-14+dy*t);c.lineTo(side*6+dx*t+side*walk*4,-3+dy*t);c.stroke();
+      const knee=14+(surface-3-14)*t;
+      c.strokeStyle='#444c43';c.lineWidth=7;c.beginPath();c.moveTo(side*5,-hip);c.lineTo(side*6+dx*t,-knee+dy*t);c.lineTo(side*6+dx*t+side*walk*4,-3+dy*t);c.stroke();
       oval(side*6+dx*t+side*walk*4,-2+dy*t,6,3,'#363b32');
     }
-    c.translate(0,-Math.abs(walk)*1.4-t*5);
-    c.fillStyle=customerClothes[g.style];c.beginPath();c.moveTo(-11,-56);c.quadraticCurveTo(0,-62,11,-56);c.lineTo(12,-29);c.quadraticCurveTo(0,-23,-12,-29);c.closePath();c.fill();
+    c.translate(0,-Math.abs(walk)*1.4);
+    c.fillStyle=customerClothes[g.style];c.beginPath();c.moveTo(-11,-shoulder);c.quadraticCurveTo(0,-shoulder-6,11,-shoulder);c.lineTo(12,-hip);c.quadraticCurveTo(0,-hip+3,-12,-hip);c.closePath();c.fill();
     for(const side of [-1,1]){
-      c.strokeStyle=customerClothes[g.style];c.lineWidth=7;c.beginPath();c.moveTo(side*10,-53);c.lineTo(side*14+dx*t,-34+dy*t+side*walk*4);c.stroke();
-      oval(side*14+dx*t,-33+dy*t+side*walk*4,3.5,4,'#c49773');
+      c.strokeStyle=customerClothes[g.style];c.lineWidth=7;c.beginPath();c.moveTo(side*10,-shoulder+3);c.lineTo(side*14+dx*t*.5,-hip-12+dy*t+side*walk*4);c.stroke();
+      oval(side*14+dx*t*.5,-hip-11+dy*t+side*walk*4,3.5,4,'#c49773');
     }
-    oval(0,-63,4,5,'#c49773');oval(0,-74,10,12,['#c49773','#a97a57','#dbb48e'][g.style%3]);
-    oval(-1,-82,11,6,['#494237','#615448','#343a35'][g.style%3]);
-    if(!sitting||dy>0){oval(dx>=0?3:-3,-74,1,1.3,'#393a31');oval(dx>=0?7:-7,-74,1,1.3,'#393a31');}
+    oval(0,-head+11,4,5,'#c49773');oval(0,-head,10,12,['#c49773','#a97a57','#dbb48e'][g.style%3]);
+    oval(-1,-head-8,11,6,['#494237','#615448','#343a35'][g.style%3]);
+    if(!sitting||dy>0){oval(dx>=0?3:-3,-head,1,1.3,'#393a31');oval(dx>=0?7:-7,-head,1,1.3,'#393a31');}
     c.restore();
   }
 }

@@ -7,6 +7,7 @@ export type PlanProp=PlanRect & {
   height:number;zone:string;solid:boolean;facing?:'north'|'south'|'east'|'west';label?:string;communal?:boolean;
 };
 export type Seat={id:string;tableId:string;position:WorldPoint;approach:WorldPoint;facing:string;capacity:1};
+export function seatSurfaceHeight(kind:PlanProp['kind']){return kind==='bench'?29:kind==='stool'?39:28;}
 
 export const ROOM={width:26,depth:16,wallHeight:145,entrance:{left:11.8,right:14.2}};
 export const WORLD_BOUNDS={x:40,y:0,width:1960,height:1300};
