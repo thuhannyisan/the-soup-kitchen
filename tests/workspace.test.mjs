@@ -1,3 +1,4 @@
+import {seatedWorkspace} from './customer-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {KitchenWorkspace} from '../dist/src/KitchenWorkspace.js';
@@ -6,7 +7,7 @@ import {MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS,STORAGE_UNITS} from '../dist/s
 import {workstationAt,potAt} from '../dist/src/geometry.js';
 
 test('two independent pots keep contents, heat and resets isolated',()=>{
-  const w=new KitchenWorkspace();assert.equal(w.pots.length,2);
+  const w=seatedWorkspace();assert.equal(w.pots.length,2);
   assert.equal(w.addToPot().ok,false);w.selectIngredient('tomato');w.addToPot('a');w.activePot.state.cycleHeat();
   w.selectIngredient('herbs');w.addToPot('b');assert.deepEqual(w.pots[0].state.items,['tomato']);
   assert.deepEqual(w.pots[1].state.items,['herbs']);assert.equal(w.pots[0].state.heat,2);assert.equal(w.pots[1].state.heat,1);
@@ -14,7 +15,7 @@ test('two independent pots keep contents, heat and resets isolated',()=>{
   assert.equal(w.selectPot('missing').ok,false);assert.equal(w.selectedPot,'b');
 });
 test('five reusable bowls accept snapshots from either pot and isolate garnishes and serving',()=>{
-  const w=new KitchenWorkspace();assert.equal(w.stations.length,5);
+  const w=seatedWorkspace();assert.equal(w.stations.length,5);
   assert.equal(w.ladle().ok,false);assert.equal(w.garnish().ok,false);assert.equal(w.serve().ok,false);
   w.selectIngredient('carrot');w.addToPot('a');w.ladle();
   w.selectIngredient('onion');w.addToPot('a');assert.deepEqual(w.stations[0].portion.items,['carrot']);
@@ -27,7 +28,7 @@ test('five reusable bowls accept snapshots from either pot and isolate garnishes
   assert.equal(w.selectStation('missing').ok,false);assert.equal(w.selectedStation,'5');
 });
 test('every ingredient has one storage category and buffer replacements require explicit intent',()=>{
-  const w=new KitchenWorkspace();assert.equal(w.buffer.length,8);
+  const w=seatedWorkspace();assert.equal(w.buffer.length,8);
   assert.equal(ingredients.filter(i=>i.storage==='pantry').length,25);assert.equal(ingredients.filter(i=>i.storage==='fridge').length,7);
   assert.equal(new Set(ingredients.map(i=>i.id)).size,ingredients.length);assert.equal(w.selectIngredient('missing').ok,false);
   assert.equal(w.useSlot('3').ok,false);assert.equal(w.stock('3').ok,false);

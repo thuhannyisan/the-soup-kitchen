@@ -44,6 +44,7 @@ test('a carried bowl disappears from prep and a placed bowl renders only at the 
   w.selectIngredient('carrot');w.addToPot('a');w.selectedIngredient=null;w.ladle();
   i.touchBowl('1');scene.drawWorkstations();
   assert.equal(draws.length,4);assert.ok(!draws.some(d=>d.position===FINISHING_STATIONS[0].position));
+  w.diningSpots.find(p=>p.id==='counter-chair-2').customerId='fixture';
   i.deliver('counter-chair-2');draws.length=0;scene.drawWorkstations();
   assert.equal(draws.length,6);const served=draws.filter(d=>d.portion);
   assert.equal(served.length,1);assert.equal(served[0].position,SERVING_SPOTS.find(s=>s.id==='counter-chair-2').position);

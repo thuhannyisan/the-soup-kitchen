@@ -85,7 +85,7 @@ export class KitchenWorkspace {
     const s=this.stations.find(s=>s.id===id);
     if(!s?.portion)return result(false,'Choose a filled finishing bowl.');
     this.carriedBowl={station:s.id,portion:s.portion};s.portion=null;
-    return result(true,`Carrying bowl ${id}. Walk to an empty seat spot, then tap it to place. Use the trash can to discard it.`);
+    return result(true,`Carrying bowl ${id}. Walk to a seated customer, then tap the table in front of them. Use the trash can to discard it.`);
   }
   returnBowl(){
     const bowl=this.carriedBowl;if(!bowl)return result(false,'No bowl is being carried.');
@@ -97,6 +97,7 @@ export class KitchenWorkspace {
   serve(seatId:string){
     const spot=this.diningSpots.find(s=>s.id===seatId),bowl=this.carriedBowl;
     if(!spot)return result(false,'Choose the bowl spot in front of a chair.');
+    if(!spot.customerId)return result(false,'Wait for a customer to sit here before serving.');
     if(spot.portion)return result(false,'This seat already has a bowl. It cannot be replaced. Choose an empty spot.');
     if(!bowl)return result(false,'Pick up a filled clay bowl and carry it to this seat.');
     const snapshot=()=>({...bowl.portion,items:[...bowl.portion.items],garnishes:[...bowl.portion.garnishes]});

@@ -1,3 +1,4 @@
+import {seatedWorkspace} from './customer-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {ingredients,storedIngredients,inventoryActions,cupboardRefillFrom} from '../dist/src/ingredients.js';
@@ -7,7 +8,7 @@ import {soupColor} from '../dist/src/Simmer.js';
 
 test('pantry refill and taking to cook are separate actions, and ready cupboard spices can be carried',()=>{
   for(const item of storedIngredients('cupboard')){
-    const w=new KitchenWorkspace(),i=new KitchenInteraction(w);w.storage('pantry');
+    const w=seatedWorkspace(),i=new KitchenInteraction(w);w.storage('pantry');
     const before=inventoryActions(item,'pantry',w.cupboardReady(item.id));
     assert.deepEqual(before.map(a=>a.id),['take','refill']);assert.equal(before[0].disabled,true);
     assert.equal(i.useStorageItem(item.id,'take').ok,false);assert.ok(i.useStorageItem(item.id,'refill').ok);
@@ -29,7 +30,7 @@ test('future spices and non-spice cupboard items use the same refill, bin, pot a
   ingredients.push(...examples);
   try{
     for(const item of examples){
-      const w=new KitchenWorkspace(),i=new KitchenInteraction(w),source=cupboardRefillFrom(item);
+      const w=seatedWorkspace(),i=new KitchenInteraction(w),source=cupboardRefillFrom(item);
       assert.ok(storedIngredients('cupboard').includes(item));
       if(source){w.storage(source);assert.equal(i.useStorageItem(item.id,'take').ok,false);assert.ok(i.useStorageItem(item.id,'refill').ok);}
       w.storage('cupboard');assert.ok(i.useStorageItem(item.id,'take').ok);
@@ -45,7 +46,7 @@ test('future spices and non-spice cupboard items use the same refill, bin, pot a
 });
 
 test('storage membership, refill source, readiness and proximity protect cupboard actions',()=>{
-  const w=new KitchenWorkspace();let nearby=true;const i=new KitchenInteraction(w,()=>nearby);
+  const w=seatedWorkspace();let nearby=true;const i=new KitchenInteraction(w,()=>nearby);
   assert.equal(i.useStorageItem('sesame','take').ok,false);
   w.storage('cupboard');assert.equal(i.useStorageItem('milk','take').ok,false);assert.equal(i.useStorageItem('sesame','refill').ok,false);
   assert.equal(i.useStorageItem('sesame','take').ok,false);assert.equal(w.readyCupboard.size,0);

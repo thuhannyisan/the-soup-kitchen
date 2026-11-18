@@ -10,6 +10,7 @@ import type {HeldItem} from './HeldItems.js';
 import {KitchenWorkspace} from './KitchenWorkspace.js';
 import type {Portion} from './KitchenWorkspace.js';
 import {Player} from './Player.js';
+import {Customers} from './Customers.js';
 import {planToWorld,worldToPlan} from './IsoGeometry.js';
 import {canUseEquipment,equipmentApproaches} from './EquipmentReach.js';
 import type {WorldPoint} from './worldTypes.js';
@@ -42,6 +43,7 @@ export class KitchenScene {
   camera = new WorldCamera(WORLD_BOUNDS);
   restaurant = new Restaurant();
   player = new Player();
+  customers:Customers;
   followPlayer=false;
   pointers = new Map<number,Point>();
   pinch:{distance:number;mid:Point}|null=null;
@@ -70,6 +72,7 @@ export class KitchenScene {
 
   constructor(workspace:KitchenWorkspace, changed:(event:KitchenEvent)=>void) {
     this.workspace = workspace;
+    this.customers = new Customers(workspace,Math.random,this.player.navigation);
     this.changed = changed;
     this.canvas = document.createElement('canvas');
     this.canvas.setAttribute('role','img');
@@ -479,6 +482,7 @@ export class KitchenScene {
     this.time=time;
     const dt=Math.min(Math.max(time-this.last,0),50);this.last=time;
     this.player.update(dt/1000);
+    if(this.customers.update(dt/1000))this.changed({kind:'customer-seated'});
     const stirPose=this.getStirPose(time);if(!stirPose)this.stirAction=null;
     if(this.followPlayer&&this.player.moving&&!this.gesture.active&&!this.externalDrag){
       const world=planToWorld(this.player.position,40),p=this.camera.worldToScreen(world);
@@ -492,7 +496,7 @@ export class KitchenScene {
     c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;
     c.fillStyle='#293127';c.fillRect(0,0,this.width,this.height);
     c.translate(this.offsetX,this.offsetY);c.scale(this.zoom,this.zoom);
-    this.restaurant.draw(c,{position:this.player.position,draw:()=>this.player.draw(c,this.reducedMotion,this.getCarried(),this.images,!!stirPose),drawRoute:()=>{this.player.drawRoute(c);this.drawWallTools();}});
+    this.restaurant.draw(c,{position:this.player.position,draw:()=>this.player.draw(c,this.reducedMotion,this.getCarried(),this.images,!!stirPose),drawRoute:()=>{this.player.drawRoute(c);this.drawWallTools();}},this.customers.guests.map(g=>({position:g.position,draw:()=>this.customers.draw(c,g,this.reducedMotion)})));
     if(this.showGeometry)this.restaurant.drawGeometry(c);
     for(const pot of MAIN_POTS){
       this.renderingPot=pot.id;this.simmer.update(dt/1000,this.state.heat,this.state.items);

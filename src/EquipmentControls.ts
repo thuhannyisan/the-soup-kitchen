@@ -161,14 +161,15 @@ export class EquipmentControls {
         b.classList.toggle('is-held',this.interaction.hand?.kind==='bowl'&&this.interaction.hand.station===id);
       }
       if(kind==='seat'){
-        const spot=SERVING_SPOTS.find(s=>s.id===id)!,occupied=!!w.diningSpots.find(s=>s.id===id)!.portion;
-        label=`${spot.label} (${id}): ${occupied?'bowl placed; cannot replace':'empty bowl spot; carry a bowl here to place'}`;
+        const spot=SERVING_SPOTS.find(s=>s.id===id)!,place=w.diningSpots.find(s=>s.id===id)!,occupied=!!place.portion;
+        label=`${spot.label} (${id}): ${occupied?'bowl placed; cannot replace':place.customerId?'seated customer; carry a bowl here to serve':'empty chair; wait for a customer to sit'}`;
         b.dataset.occupied=String(occupied);
+        b.dataset.customer=String(!!place.customerId);
       }
       if(kind==='trash')label='Trash can: discard the carried bowl';
       if(kind==='sink')label='Sink: rinse a carried bowl or choose a pot to empty';
       b.setAttribute('aria-label',label);
-      b.title=kind==='seat'?(b.dataset.occupied==='true'?'A bowl is already in front of this chair.':'Place a carried bowl in front of this chair.'):label;
+      b.title=kind==='seat'?(b.dataset.occupied==='true'?'A bowl is already in front of this chair.':b.dataset.customer==='true'?'Serve the customer seated here.':'Wait for a customer to sit here.'):label;
     }
   }
   position(){

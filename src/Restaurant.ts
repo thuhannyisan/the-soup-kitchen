@@ -28,7 +28,7 @@ export class Restaurant {
   label(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,text:string,x:number,y:number,z=0){
     const p=planToWorld({x,y},z);c.fillStyle='#d8c8a5';c.font='12px Georgia';c.textAlign='center';c.fillText(text,p.x,p.y);c.textAlign='start';
   }
-  draw(c:CanvasRenderingContext2D,actor?:{position:{x:number;y:number};draw:()=>void;drawRoute:()=>void}){
+  draw(c:CanvasRenderingContext2D,actor?:{position:{x:number;y:number};draw:()=>void;drawRoute:()=>void},guests:{position:{x:number;y:number};draw:()=>void}[]=[]){
     if(typeof OffscreenCanvas!=='undefined'){
       if(!this.cache){this.cache=new OffscreenCanvas(WORLD_SIZE.width,WORLD_SIZE.height);this.drawStatic(this.cache.getContext('2d')!,false)}
       c.drawImage(this.cache,0,0);
@@ -36,10 +36,29 @@ export class Restaurant {
     actor?.drawRoute();
     // Compare plan axes, not an object's distant corner: a wide stove must not
     // cover a person standing in front of its middle.
-    const ahead=(prop:PlanProp)=>{const b=footprint(prop);return !!actor&&actor.position.x<b.maxX&&actor.position.y<b.maxY;};
-    for(const prop of this.sortedProps.filter(p=>!ahead(p)))this.drawCachedProp(c,prop);
-    actor?.draw();
-    for(const prop of this.sortedProps.filter(ahead))this.drawCachedProp(c,prop);
+    // Each person must be compared with each prop. Sorting people by screen Y
+    // alone lets a guest at the far end of a wide table paint over its front.
+    const actors=[...(actor?[actor]:[]),...guests];
+    const items=[...this.sortedProps.map(prop=>({depth:this.depth(prop),draw:()=>this.drawCachedProp(c,prop)})),
+      ...actors.map(person=>({depth:planToWorld(person.position).y,draw:person.draw}))];
+    const links=items.map(()=>[] as number[]),incoming=items.map(()=>0),count=this.sortedProps.length;
+    for(const [a,person] of actors.entries())for(const [p,prop] of this.sortedProps.entries()){
+      const b=footprint(prop),point=planToWorld(person.position);
+      const corners=[{x:b.minX,y:b.minY},{x:b.maxX,y:b.minY},{x:b.maxX,y:b.maxY},{x:b.minX,y:b.maxY}].map(v=>planToWorld(v));
+      // Distant objects cannot occlude this actor. Constraining them anyway can
+      // create false cycles between guests at opposite ends of long tables.
+      if(point.x+22<Math.min(...corners.map(v=>v.x))||point.x-22>Math.max(...corners.map(v=>v.x))||point.y+8<Math.min(...corners.map(v=>v.y))-prop.height||point.y-95>Math.max(...corners.map(v=>v.y)))continue;
+      const ahead=person.position.x<b.maxX&&person.position.y<b.maxY;
+      const from=ahead?count+a:p,to=ahead?p:count+a;links[from].push(to);incoming[to]++;
+    }
+    const pending=new Set(items.map((_,i)=>i));
+    while(pending.size){
+      let next:number|undefined;
+      for(const i of pending)if(incoming[i]===0&&(next===undefined||items[i].depth<items[next].depth))next=i;
+      // A deterministic depth fallback also tolerates future overlapping props.
+      if(next===undefined)next=[...pending].sort((a,b)=>items[a].depth-items[b].depth)[0];
+      pending.delete(next);items[next].draw();for(const to of links[next])incoming[to]--;
+    }
   }
   drawCachedProp(c:CanvasRenderingContext2D,prop:PlanProp){
       if(typeof OffscreenCanvas==='undefined'){this.drawProp(c,prop);return;}

@@ -1,3 +1,4 @@
+import {seatedWorkspace} from './customer-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -24,7 +25,7 @@ test('32 Earth ingredients have valid unique identities and packaged SVG artwork
  assert.deepEqual(storedIngredients('cupboard').map(i=>i.id),['sesame','black-pepper']);
 });
 test('bulk refill makes the same spice usable through cupboard, bin, both pots and serving snapshots',()=>{
- const w=new KitchenWorkspace();assert.equal(w.storage('cupboard').ok,true);assert.equal(w.openStorage,'cupboard');
+ const w=seatedWorkspace();assert.equal(w.storage('cupboard').ok,true);assert.equal(w.openStorage,'cupboard');
  assert.equal(w.selectIngredient('black-pepper').ok,false);assert.equal(w.refillSpice('milk').ok,false);
  assert.equal(w.refillSpice('black-pepper').ok,true);assert.equal(w.refillSpice('black-pepper').ok,true);
  assert.equal(w.selectIngredient('black-pepper').ok,true);assert.equal(w.stock('3').ok,true);
@@ -34,5 +35,5 @@ test('bulk refill makes the same spice usable through cupboard, bin, both pots a
  assert.equal(w.buffer[2].ingredient,'black-pepper');assert.equal(w.storage('unknown').ok,false);assert.equal(w.openStorage,'cupboard');
 });
 test('every stocked ingredient passes through a pot and an independent finished serving',()=>{
- for(const item of ingredients){const w=new KitchenWorkspace();if(item.spice)w.refillSpice(item.id);assert.ok(w.selectIngredient(item.id).ok);assert.ok(w.addToPot().ok);assert.ok(w.ladle().ok);assert.ok(w.garnish().ok);assert.ok(w.pickUpBowl(w.selectedStation).ok);assert.ok(w.serve('counter-chair-1').ok);assert.deepEqual(w.completed[0].portion.items,[item.id])}
+ for(const item of ingredients){const w=seatedWorkspace();if(item.spice)w.refillSpice(item.id);assert.ok(w.selectIngredient(item.id).ok);assert.ok(w.addToPot().ok);assert.ok(w.ladle().ok);assert.ok(w.garnish().ok);assert.ok(w.pickUpBowl(w.selectedStation).ok);assert.ok(w.serve('counter-chair-1').ok);assert.deepEqual(w.completed[0].portion.items,[item.id])}
 });

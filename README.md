@@ -1,6 +1,14 @@
 # The Soup Kitchen — Sprint 002 Restaurant Prototype
 
-## Latest increment: serving each chair and discarding mistakes
+## Latest increment: customers arriving and sitting
+
+A fresh session starts empty. A guest arrives through the entrance after a random 3–8 second wait, chooses a random unclaimed seat, walks around furniture, and visibly sits facing the table. The next random wait begins after that guest sits. One guest uses the aisles at a time to prevent customer collisions and deadlocks; seated guests remain until refresh. All 36 places can fill. No orders, dialogue, eating or departures yet.
+
+Seats are reserved before entering and become serveable only after the customer has fully sat down. Each customer accepts one bowl directly in front of their seat. Empty chairs and already served places reject delivery without consuming the carried bowl. Seat numbers and markers remain invisible. Choose **Whole restaurant** to watch arrivals.
+
+See [customer behavior and verification](docs/customers.md).
+
+## Serving each chair and discarding mistakes
 
 All 36 seats now have an individually mapped, invisible bowl spot on the surface directly in front of them. Each seat has capacity for one customer and its own bowl state. Tap a filled finishing bowl to carry it, walk to a chair (or tap its distant spot to walk over), then tap the empty spot to place it. The shared serving pass is removed. A placed bowl stays visible and blocks any second bowl or replacement. Other seats at the same table remain independent.
 
@@ -38,7 +46,7 @@ See [player movement notes](docs/sprint-002-player.md). This increment is on `fe
 
 Cooking happens in the restaurant itself. The detached Gather, Stove and Finish panels have been removed. Each pot has a circular burner knob; a single shared spatula and ladle equip from the wall, while clay bowls, prep bins, cabinets, the sink, trash can and individual chair spots are directly interactive. The model shows what the player is carrying; a hidden text description supports assistive technology. Equipment follows the camera while panning, zooming and resizing, and remains keyboard accessible.
 
-The existing two independent pots, five finishing bowls, eight prep bins, 32 ingredients and three searchable storage inventories remain. Supplies and portions are unlimited in this prototype. Served bowls occupy their individual seat spots; customers are not simulated yet.
+The existing two independent pots, five finishing bowls, eight prep bins, 32 ingredients and three searchable storage inventories remain. Supplies and portions are unlimited in this prototype. Served bowls occupy their individual seat spots; customers now arrive and sit automatically.
 
 See [equipment implementation notes](docs/sprint-002-equipment.md). Previous increments are documented in `docs/`.
 
@@ -80,7 +88,7 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 - Touch a physical pantry, fridge or overhead spice cupboard to open its searchable inventory. Take an ingredient, then tap either pot to add it. Tap a stocked prep bin to take its ingredient, or drag the ingredient into a pot or filled bowl.
 - Turn each circular stove knob by dragging around its dial. Tap to cycle Off, Low, Medium and High. Focus a knob and use arrow keys, Home or End for keyboard control. Each burner affects only its own pot.
 - Equip the wall spatula, then tap either pot to stir. Equip the wall ladle, tap either pot to scoop, then tap an empty clay bowl to pour. The ladle carries a snapshot and stays equipped after pouring.
-- Take an ingredient and tap a filled bowl to add a finish. Put the ingredient down, pick up the bowl, then walk to and tap the empty table space directly in front of a chair. Occupied spots reject replacement. Carry an unwanted bowl to the trash can beside the sink and tap to discard.
+- Take an ingredient and tap a filled bowl to add a finish. Put the ingredient down, pick up the bowl, then walk to and tap the clear table space directly in front of a seated customer. Occupied spots reject replacement. Carry an unwanted bowl to the trash can beside the sink and tap to discard.
 - With an ingredient in hand, tap an empty bin to stock it, or double tap a bin to place or swap. Use the sink and then tap a pot, bowl or bin to empty it. Carrying a bowl to the sink rinses only that bowl.
 - Put down or Escape returns the held ingredient/tool. A carried bowl goes back to its original station. Pointer cancellation and losing focus cancel drags without adding ingredients or serving bowls.
 - Tap empty floor to walk around the restaurant. Drag empty floor to pan. Wheel or pinch to zoom. Player returns the camera to your character. Camera buttons offer alternatives. The initial view is near the kitchen; small screens keep a usable cooking distance and can pan to equipment at the edges. At distant zoom, tap equipment to move closer before using it.
