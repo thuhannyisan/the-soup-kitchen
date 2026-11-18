@@ -167,7 +167,8 @@ export class EquipmentControls {
       }
       if(kind==='trash')label='Trash can: discard the carried bowl';
       if(kind==='sink')label='Sink: rinse a carried bowl or choose a pot to empty';
-      b.setAttribute('aria-label',label);b.title=label;
+      b.setAttribute('aria-label',label);
+      b.title=kind==='seat'?(b.dataset.occupied==='true'?'A bowl is already in front of this chair.':'Place a carried bowl in front of this chair.'):label;
     }
   }
   position(){

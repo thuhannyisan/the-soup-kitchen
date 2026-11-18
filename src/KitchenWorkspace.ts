@@ -103,7 +103,7 @@ export class KitchenWorkspace {
     spot.portion=snapshot();
     this.completed.unshift({number:++this.servedCount,station:bowl.station,seatId,portion:snapshot()});
     this.completed=this.completed.slice(0,8);this.carriedBowl=null;
-    return result(true,`Bowl placed at ${SERVING_SPOTS.find(s=>s.id===seatId)!.label}. This seat is now occupied by one bowl.`);
+    return result(true,'Bowl placed in front of this chair. This place now has one bowl.');
   }
   discardBowl(){
     if(!this.carriedBowl)return result(false,'Pick up the unwanted bowl, then bring it to the trash can.');

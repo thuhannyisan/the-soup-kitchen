@@ -40,7 +40,7 @@ test('physical chair spots place once after walking; occupied taps and cancelled
   controls.activate('seat',id);assert.equal(w.servedCount,0);assert.deepEqual(scene.approaches.at(-1),{kind:'seat',id});
   scene.player.position=equipmentApproaches('seat',id)[0];
   fire(spot,'pointerdown');fire(spot,'pointerup');fire(spot,'click');assert.equal(w.servedCount,1);
-  controls.refresh();assert.equal(spot.dataset.occupied,'true');assert.match(spot.title,/cannot replace/);
+  controls.refresh();assert.equal(spot.dataset.occupied,'true');assert.match(spot.title,/already in front of this chair/);
   w.ladle();scene.player.position=equipmentApproaches('station','1')[0];controls.activate('station','1');
   scene.player.position=equipmentApproaches('seat',id)[0];
   const before=JSON.stringify(w);fire(spot,'pointerdown');fire(spot,'pointerup');fire(spot,'click');
