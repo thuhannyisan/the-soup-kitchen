@@ -1,3 +1,4 @@
+import {seatedWorkspace} from './customer-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {KitchenWorkspace} from '../dist/src/KitchenWorkspace.js';
@@ -9,7 +10,7 @@ import {clearWalk} from '../dist/src/Navigation.js';
 import {workstationAt} from '../dist/src/geometry.js';
 
 function setup(canUse=()=>true){
-  const w=new KitchenWorkspace(),i=new KitchenInteraction(w,canUse);
+  const w=seatedWorkspace(),i=new KitchenInteraction(w,canUse);
   w.selectIngredient('carrot');w.addToPot('a');w.selectedIngredient=null;
   const fill=(id='1')=>{w.selectStation(id);assert.ok(w.ladle().ok);};
   return {w,i,fill};

@@ -24,6 +24,7 @@ function setup(){
     approachEquipment(kind,id){this.approaches.push({kind,id});},
     camera:{stop(){},worldToScreen:p=>p,focus(){}},canvas:{getBoundingClientRect:()=>({left:0,top:0})},
     stirs:[],worldPoint:(x,y)=>({x,y}),addIngredient:(_,id)=>scene.requireNearby('pot',id)&&w.addToPot(id),stir(){this.stirs.push(w.selectedPot);},pour(){},reset(){}};
+  for(const spot of w.diningSpots)spot.customerId=`fixture-${spot.id}`;
   const controls=new EquipmentControls(scene,interaction,()=>{});
   const button=(kind,id)=>controls.entries.find(e=>e.kind===kind&&e.id===id).button;
   const fire=(b,event,x=22,y=22,pointerId=1)=>b.listeners[event]({clientX:x,clientY:y,pointerId,button:0,preventDefault(){}});

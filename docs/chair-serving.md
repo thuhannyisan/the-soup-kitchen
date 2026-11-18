@@ -33,6 +33,6 @@ node --test --test-skip-pattern="preview serves" tests/*.test.mjs
 
 The in-app browser could not connect to the local preview, so interactive visual and physical-touch verification remain pending. No screenshots are claimed as verified.
 
-Planned customer rule: once customers are implemented, serving will require a customer occupying that exact seat (`customerId`), as well as no bowl already placed. This restriction is deferred until that system exists; seats remain usable for prototype testing now.
+Serving now requires a seated customer occupying that exact seat (`customerId`), as well as no bowl already placed. Entering guests reserve their seats but cannot receive a bowl until seated.
 
-Customer arrival, eating and table clearing are not simulated yet. `diningSpots` has one customer field per seat for later assignment; this increment does not spawn customers. Placed bowls cannot be picked up, garnished, rinsed or replaced. They remain until refresh resets this unsaved prototype, even after their serving record leaves the eight-entry history. Supplies remain unlimited.
+Customers now enter and sit automatically; see [customer behavior](customers.md). Eating and table clearing are not simulated yet. Placed bowls cannot be picked up, garnished, rinsed or replaced. They remain until refresh resets this unsaved prototype, even after their serving record leaves the eight-entry history. Supplies remain unlimited.
