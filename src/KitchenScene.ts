@@ -4,10 +4,11 @@ import {Simmer,soupColor} from './Simmer.js';
 import {assetUrl} from './assets.js';
 import {WorldCamera} from './WorldCamera.js';
 import {Restaurant, WORLD_BOUNDS} from './Restaurant.js';
-import {COOKING_POSITION,MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS,STORAGE_UNITS,WALL_TOOLS,worldToCooking} from './RestaurantLayout.js';
+import {COOKING_POSITION,MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS,STORAGE_UNITS,WALL_TOOLS,SERVING_SPOTS,worldToCooking} from './RestaurantLayout.js';
 import {drawUtensil} from './HeldItems.js';
 import type {HeldItem} from './HeldItems.js';
 import {KitchenWorkspace} from './KitchenWorkspace.js';
+import type {Portion} from './KitchenWorkspace.js';
 import {Player} from './Player.js';
 import {planToWorld,worldToPlan} from './IsoGeometry.js';
 import {canUseEquipment,equipmentApproaches} from './EquipmentReach.js';
@@ -55,6 +56,7 @@ export class KitchenScene {
   useBin:(id:string)=>void=id=>{const res=this.workspace.useSlot(id);this.changed({kind:'workstation',message:res.message});};
   usePot:(id:string)=>void=id=>{const res=this.workspace.selectPot(id);this.changed({kind:'workstation',message:res.message});};
   getCarried:()=>HeldItem|null=()=>null;
+  useEquipment:((kind:string,id:string)=>void)|null=null;
   takeBin:(id:string)=>boolean=id=>this.workspace.useSlot(id).ok;
   cancelBinTap:()=>void=()=>{};
   pourEffect:{from:Point;to:Point;start:number}|null=null;
@@ -186,7 +188,10 @@ export class KitchenScene {
         if(!this.requireNearby(kind,id)){if(this.canvas.hasPointerCapture(ev.pointerId))this.canvas.releasePointerCapture(ev.pointerId);return;}
         if(kind==='pot')this.usePot(id);
         if(kind==='storage')res=this.workspace.storage(id as 'pantry'|'fridge'|'cupboard');
-        if(kind==='station')res=this.workspace.selectStation(id);
+        if(['station','seat','trash'].includes(kind)){
+          if(this.useEquipment)this.useEquipment(kind,id);
+          else if(kind==='station')res=this.workspace.selectStation(id);
+        }
         if(kind==='buffer')this.useBin(id);
         this.changed({kind:'workstation',message:res?.message});
       }
@@ -313,15 +318,36 @@ export class KitchenScene {
     }
     for(const station of FINISHING_STATIONS){
       const p=station.position,portion=this.workspace.stations.find(s=>s.id===station.id)!.portion;
-      this.ellipse(p.x,p.y+17,26,10,'#263c2c55');
-      this.ellipse(p.x,p.y+6,24,16,'#805039');this.ellipse(p.x,p.y,26,13,'#bd8b61');
-      this.ellipse(p.x,p.y,21,9,'#513e2d');
-      if(portion){const color=soupColor([...portion.items,...portion.garnishes]);this.ellipse(p.x,p.y,20,8,`rgb(${color.map(Math.round).join(',')})`);
-        portion.garnishes.forEach((id,i)=>{const color=ingredients.find(a=>a.id===id)!.color;this.ellipse(p.x+Math.cos(i*2.4)*12,p.y+Math.sin(i*2.4)*4,3,2,'#'+color.toString(16))})}
+      if(this.workspace.carriedBowl?.station===station.id){
+        c.lineWidth=1;this.ellipse(p.x,p.y,25,12,'#c7b78655',true);
+        this.worldLabel('CARRIED',p.x,p.y+30,9);continue;
+      }
+      this.drawBowl(p,portion);
       if(this.workspace.selectedStation===station.id){c.lineWidth=2;this.ellipse(p.x,p.y,30,17,'#ebd19a',true)}
       this.worldLabel(`BOWL ${station.id}`,p.x,p.y+38,11);
     }
+    for(const spot of SERVING_SPOTS){
+      const portion=this.workspace.diningSpots.find(s=>s.id===spot.id)!.portion,p=spot.position;
+      const carrying=this.getCarried()?.kind==='bowl';
+      if(portion)this.drawBowl(p,portion,.65);
+      else{
+        this.ellipse(p.x,p.y,20,10,'#d4c49844');c.lineWidth=carrying?2:1;
+        this.ellipse(p.x,p.y,20,10,carrying?'#edd49b':'#ece0bb88',true);
+      }
+      this.worldLabel(String(spot.number),p.x+(portion?23:0),p.y+3,9);
+    }
     for(const unit of STORAGE_UNITS){const p=unit.position;if(this.workspace.openStorage===unit.id){c.lineWidth=2;this.ellipse(p.x,p.y,32,14,'#e4c589',true)}}
+  }
+  drawBowl(p:Point,portion:Portion|null,scale=1){
+    const c=this.ctx;c.save();c.translate(p.x,p.y);c.scale(scale,scale);
+    this.ellipse(0,17,26,10,'#263c2c55');
+    this.ellipse(0,6,24,16,'#805039');this.ellipse(0,0,26,13,'#bd8b61');
+    this.ellipse(0,0,21,9,'#513e2d');
+    if(portion){
+      this.ellipse(0,0,20,8,`rgb(${soupColor([...portion.items,...portion.garnishes]).map(Math.round).join(',')})`);
+      portion.garnishes.forEach((id,i)=>{const color=ingredients.find(a=>a.id===id)!.color;this.ellipse(Math.cos(i*2.4)*12,Math.sin(i*2.4)*4,3,2,'#'+color.toString(16));});
+    }
+    c.restore();
   }
   worldLabel(text:string,x:number,y:number,size=12){const c=this.ctx;c.font=`${size}px Arial`;c.textAlign='center';c.fillStyle='#f0e4c8';c.fillText(text,x,y);c.textAlign='start'}
 

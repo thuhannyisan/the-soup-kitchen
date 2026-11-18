@@ -37,7 +37,7 @@ test('future spices and non-spice cupboard items use the same refill, bin, pot a
       assert.ok(w.addToPot('a').ok);assert.ok(w.addToPot('b').ok);
       assert.ok(i.equip('ladle').ok);assert.ok(i.scoop('a').ok);assert.ok(i.touchBowl('1').ok);
       assert.ok(i.useStorageItem(item.id,'take').ok);assert.ok(i.touchBowl('1').ok);
-      i.putDown();assert.ok(i.touchBowl('1').ok);assert.ok(i.deliver().ok);
+      i.putDown();assert.ok(i.touchBowl('1').ok);assert.ok(i.deliver('counter-chair-1').ok);
       assert.deepEqual(w.completed[0].portion.items,[item.id]);assert.deepEqual(w.completed[0].portion.garnishes,[item.id]);
       assert.ok(soupColor([item.id]).every(Number.isFinite));
     }

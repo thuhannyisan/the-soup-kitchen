@@ -3,10 +3,10 @@ import type {WorldPoint} from './worldTypes.js';
 
 export type PlanRect={x:number;y:number;width:number;depth:number};
 export type PlanProp=PlanRect & {
-  id:string;kind:'table'|'dining-counter'|'chair'|'bench'|'stool'|'counter'|'fridge'|'sink'|'range'|'storage'|'hood'|'heater'|'cupboard';
+  id:string;kind:'table'|'dining-counter'|'chair'|'bench'|'stool'|'counter'|'fridge'|'sink'|'range'|'storage'|'hood'|'heater'|'cupboard'|'trash';
   height:number;zone:string;solid:boolean;facing?:'north'|'south'|'east'|'west';label?:string;communal?:boolean;
 };
-export type Seat={id:string;tableId:string;position:WorldPoint;approach:WorldPoint;facing:string};
+export type Seat={id:string;tableId:string;position:WorldPoint;approach:WorldPoint;facing:string;capacity:1};
 
 export const ROOM={width:26,depth:16,wallHeight:145,entrance:{left:11.8,right:14.2}};
 export const WORLD_BOUNDS={x:40,y:0,width:1960,height:1300};
@@ -32,12 +32,13 @@ function seat(id:string,tableId:string,x:number,y:number,facing:'north'|'south'|
   prop(id,kind,x,y,kind==='bench'?.65:.8,kind==='bench'?1.85:.8,kind==='stool'?40:46,tableId.startsWith('booth')?'booths':tableId==='customer-counter'?'counter-dining':tableId==='counter-front'?'counter':'dining',{facing});
   // Side approaches avoid forcing a future customer through the table or wall.
   const approach={x:x+(facing==='north'||facing==='south'?.86:0),y:y+(facing==='east'||facing==='west'?(kind==='bench'?1.4:.9):0)};
-  seats.push({id,tableId,position:{x,y},approach,facing});
+  seats.push({id,tableId,position:{x,y},approach,facing,capacity:1});
 }
 
 // Deeper work area: two generous aisles and an open route into the dining room.
 prop('fridge','fridge',3.2,1.65,1.5,2.3,132,'kitchen',{label:'COLD'});
 prop('wash','sink',.9,4,1.1,1.4,58,'kitchen');
+prop('trash','trash',.6,5.95,.7,.7,40,'kitchen');
 prop('range','range',6.5,1.25,4.6,1.8,64,'kitchen');
 prop('hood','hood',6.5,.55,4.7,.45,175,'kitchen',{solid:false});
 prop('back-prep','storage',9.6,1.15,1.25,1.7,62,'kitchen',{label:'PREP'});
@@ -66,6 +67,18 @@ for(const [i,x] of [3.5,9.8,16.1,22.4].entries()){
   seat(`${id}-w`,id,x-1.65,13.6,'east');seat(`${id}-e`,id,x+1.65,13.6,'west');
 }
 prop('wall-heater','heater',25.1,6.4,1.0,1.15,73,'wall',{label:'HEATER'});
+
+// One place setting per seat, on the table edge directly in its facing direction.
+// The player's working position is beside the chair, never inside a table/chair.
+export const SERVING_SPOTS=seats.map((s,index)=>{
+  const table=props.find(p=>p.id===s.tableId)!,b=footprint(table),inset=.32;
+  const clamp=(v:number,min:number,max:number)=>Math.max(min+inset,Math.min(max-inset,v));
+  const x=s.facing==='east'?b.minX+inset:s.facing==='west'?b.maxX-inset:clamp(s.position.x,b.minX,b.maxX);
+  const y=s.facing==='south'?b.minY+inset:s.facing==='north'?b.maxY-inset:clamp(s.position.y,b.minY,b.maxY);
+  return {id:s.id,seatId:s.id,tableId:s.tableId,label:`Seat ${index+1}`,number:index+1,x,y,
+    position:planToWorld({x,y},table.height+8),approach:s.approach};
+});
+export const TRASH_CAN={id:'trash',position:planToWorld(props.find(p=>p.id==='trash')!,40),approach:{x:1.4,y:5.95}};
 
 export const windows=[
   ...[16.2,19.7,23.2].map(x=>({edge:'north',at:x,span:1.7})),

@@ -1,4 +1,4 @@
-import {MAIN_POTS,BUFFER_SLOTS,FINISHING_STATIONS,STORAGE_UNITS,WALL_TOOLS,props} from './RestaurantLayout.js';
+import {MAIN_POTS,BUFFER_SLOTS,FINISHING_STATIONS,STORAGE_UNITS,WALL_TOOLS,SERVING_SPOTS,TRASH_CAN,props} from './RestaurantLayout.js';
 import {planToWorld} from './IsoGeometry.js';
 import {workstationAt} from './geometry.js';
 import {KitchenScene} from './KitchenScene.js';
@@ -32,10 +32,12 @@ export class EquipmentControls {
     for(const tool of WALL_TOOLS)this.add('tool',tool.id,tool.position);
     for(const s of BUFFER_SLOTS)this.add('buffer',s.id,s.position);
     for(const s of FINISHING_STATIONS)this.add('station',s.id,s.position);
-    this.add('pass','pass',planToWorld({x:9.8,y:props.find(p=>p.id==='counter-front')!.y},78));
+    for(const s of SERVING_SPOTS)this.add('seat',s.id,s.position);
+    this.add('trash',TRASH_CAN.id,TRASH_CAN.position);
     const sink=props.find(p=>p.id==='wash')!;this.add('sink','sink',planToWorld(sink,62));
     scene.useBin=id=>this.activate('buffer',id);
     scene.usePot=id=>this.activate('pot',id);
+    scene.useEquipment=(kind,id)=>this.activate(kind,id);
     scene.getCarried=()=>interaction.carriedItem();
     scene.cancelBinTap=()=>interaction.cancelBinTap();
     scene.takeBin=id=>{const slot=scene.workspace.buffer.find(s=>s.id===id);return !!slot?.ingredient&&interaction.takeIngredient(slot.ingredient,{kind:'buffer',id}).ok;};
@@ -46,7 +48,7 @@ export class EquipmentControls {
     b.className=`equipment-target equipment-${kind}`;b.dataset.equipment=kind;b.dataset.equipmentId=id;
     if(!existing)this.root.append(b);
     if(kind==='knob')b.innerHTML=utensil();
-    if(kind==='pass')b.innerHTML='<span class="pass-tray">↗</span><span class="equipment-caption">SERVING PASS</span>';
+    if(kind==='trash')b.innerHTML='<span class="equipment-caption">DISCARD BOWL</span>';
     if(kind==='sink')b.innerHTML='<span class="equipment-caption">RINSE</span>';
     this.entries.push({button:b,position,kind,id});
     let drag:{x:number;y:number;moved:boolean;pointerId:number}|null=null,suppress=false;
@@ -70,7 +72,7 @@ export class EquipmentControls {
         const degrees=(angle*180/Math.PI+585)%360;
         const value=degrees<=270?Math.round(degrees/90):degrees<315?3:0;
         this.announce(this.interaction.turnHeat(id,value));
-      }else if(kind!=='tool'){
+      }else if(kind==='buffer'){
         b.classList.add('is-dragging');b.style.translate=`${ev.clientX-drag.x}px ${ev.clientY-drag.y}px`;
       }
     });
@@ -84,12 +86,7 @@ export class EquipmentControls {
         if(kind==='buffer'){
           const slot=this.scene.workspace.buffer.find(s=>s.id===id);
           if(slot?.ingredient){const res=this.interaction.takeIngredient(slot.ingredient,{kind:'buffer',id});if(res.ok){if(target?.kind==='pot')this.scene.addIngredient(undefined,target.id);else if(target?.kind==='station')this.announce(this.interaction.touchBowl(target.id));else this.announce({message:'Ingredient in hand. Walk to nearby equipment to use it.'});}else this.announce(res);}
-        }else if(kind==='station'){
-          const pass=this.entries.find(e=>e.kind==='pass')!,screen=this.scene.camera.worldToScreen(pass.position),rect=this.scene.canvas.getBoundingClientRect();
-          if(Math.hypot(ev.clientX-rect.left-screen.x,ev.clientY-rect.top-screen.y)<42){
-            if(this.scene.requireNearby('pass','pass')){this.interaction.putDown();const res=this.interaction.touchBowl(id);if(res.ok)this.announce(this.interaction.deliver());else this.announce(res);}
-          }
-        }
+        }else if(kind==='station')this.announce({message:'Tap a filled bowl to pick it up, walk to a chair, then tap its empty bowl spot.'});
       }
       cancel();if(b.hasPointerCapture(ev.pointerId))b.releasePointerCapture(ev.pointerId);
     });
@@ -131,7 +128,8 @@ export class EquipmentControls {
     if(kind==='tool')res=this.interaction.equip(id as 'ladle'|'spatula');
     if(kind==='station'){this.pourBowl(id);return;}
     if(kind==='buffer')res=this.interaction.stock(id);
-    if(kind==='pass')res=this.interaction.deliver();
+    if(kind==='seat')res=this.interaction.deliver(id);
+    if(kind==='trash')res=this.interaction.trash();
     if(kind==='sink')res=this.interaction.sink();
     if(kind==='pot'){
       w.selectPot(id);
@@ -159,10 +157,15 @@ export class EquipmentControls {
       if(kind==='tool'){const held=this.interaction.hand?.kind===id;label=`${held?'Return':'Equip'} wall ${id}. Equip first, then tap either pot`;b.classList.toggle('is-held',held);}
       if(kind==='buffer'){const slot=w.buffer.find(s=>s.id===id)!;label=`Prep bin ${id}: ${slot.ingredient?ingredientName(slot.ingredient):'empty'}. Tap to take; double tap or Shift+Enter to place or swap`;}
       if(kind==='station'){
-        const bowl=w.stations.find(s=>s.id===id)!;label=`Clay bowl ${id}: ${bowl.portion?'filled':'empty'}. ${bowl.portion&&w.selectedIngredient?'Tap to finish with '+ingredientName(w.selectedIngredient):'Pour, finish or pick up'}`;
+        const bowl=w.stations.find(s=>s.id===id)!;label=`Clay bowl ${id}: ${w.carriedBowl?.station===id?'being carried':bowl.portion?'filled':'empty'}. ${bowl.portion&&w.selectedIngredient?'Tap to finish with '+ingredientName(w.selectedIngredient):'Pour, finish or pick up'}`;
         b.classList.toggle('is-held',this.interaction.hand?.kind==='bowl'&&this.interaction.hand.station===id);
       }
-      if(kind==='pass')label='Serving pass: deliver carried bowl';
+      if(kind==='seat'){
+        const spot=SERVING_SPOTS.find(s=>s.id===id)!,occupied=!!w.diningSpots.find(s=>s.id===id)!.portion;
+        label=`${spot.label} (${id}): ${occupied?'bowl placed; cannot replace':'empty bowl spot; carry a bowl here to place'}`;
+        b.dataset.occupied=String(occupied);
+      }
+      if(kind==='trash')label='Trash can: discard the carried bowl';
       if(kind==='sink')label='Sink: rinse a carried bowl or choose a pot to empty';
       b.setAttribute('aria-label',label);b.title=label;
     }
@@ -175,6 +178,7 @@ export class EquipmentControls {
       const p=s.camera.worldToScreen(e.position);
       e.button.style.left=`${p.x}px`;e.button.style.top=`${p.y}px`;
       if(e.kind==='buffer'){e.button.style.width=`${Math.max(12,48*s.zoom)}px`;e.button.style.height=`${Math.max(12,24*s.zoom)}px`;e.button.style.minHeight='0';}
+      if(e.kind==='seat'){e.button.style.width=`${Math.max(12,36*s.zoom)}px`;e.button.style.height=`${Math.max(12,28*s.zoom)}px`;e.button.style.minHeight='0';}
       const nearby=s.canUseEquipment(e.kind,e.id);
       e.button.dataset.nearby=String(nearby);
       e.button.setAttribute('aria-description',nearby?'Within reach. Ready to use.':'Out of reach. Activate to walk closer, then tap again to use.');

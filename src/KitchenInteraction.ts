@@ -16,11 +16,16 @@ export class KitchenInteraction {
   constructor(workspace:KitchenWorkspace,canUse:(kind:string,id:string)=>boolean=()=>true){this.workspace=workspace;this.canUse=canUse;}
   tooFar(){return reply(false,'Walk closer to this equipment before using it.');}
   cancelBinTap(){this.lastBinTap=null;}
-  putDown(){this.cancelBinTap();this.hand=null;this.workspace.selectedIngredient=null;return reply(true,'Hands free. Tools returned to their places.');}
+  putDown(){
+    this.cancelBinTap();
+    if(this.hand?.kind==='bowl'){const res=this.workspace.returnBowl();if(!res.ok)return res;this.hand=null;return res;}
+    this.hand=null;this.workspace.selectedIngredient=null;return reply(true,'Hands free. Tools returned to their places.');
+  }
   takeIngredient(id:string,source?:{kind:string;id:string}){
     this.cancelBinTap();
     const target=source||(this.workspace.openStorage?{kind:'storage',id:this.workspace.openStorage}:null);
     if(target&&!this.canUse(target.kind,target.id))return this.tooFar();
+    if(this.hand?.kind==='bowl')return reply(false,'Place, discard or put down the bowl before taking an ingredient.');
     const res=this.workspace.selectIngredient(id);if(res.ok)this.hand=null;return res;
   }
   useStorageItem(id:string,action:'take'|'refill'){
@@ -71,7 +76,9 @@ export class KitchenInteraction {
   touchBowl(id:string){
     this.cancelBinTap();
     if(!this.canUse('station',id))return this.tooFar();
-    const w=this.workspace;w.selectStation(id);const bowl=w.activeStation;
+    const w=this.workspace,selection=w.selectStation(id);if(!selection.ok)return selection;
+    if(w.carriedBowl?.station===id)return reply(false,'This bowl is in your hand. Place it at a seat, discard it or put it down.');
+    const bowl=w.activeStation;
     if(this.hand?.kind==='ladle'){
       if(!this.hand.portion)return reply(false,'The ladle is empty. Tap a pot to scoop first.');
       if(bowl.portion)return reply(false,`Bowl ${id} is full. Pour into an empty bowl.`);
@@ -79,27 +86,34 @@ export class KitchenInteraction {
       return reply(true,`Poured ${p.source} into bowl ${id}. Add a finishing ingredient, or pick up the bowl.`);
     }
     if(this.hand?.kind==='spatula')return reply(false,'Use the spatula on a pot, or put it down to finish a bowl.');
-    if(this.hand?.kind==='bowl')return reply(false,'Carry this bowl to the serving pass, or put it down first.');
+    if(this.hand?.kind==='bowl')return reply(false,'Carry this bowl to an empty seat spot or the trash can, or put it down first.');
     if(this.hand?.kind==='rinse'){w.clearStation();this.hand=null;return reply(true,`Bowl ${id} rinsed.`);}
     if(w.selectedIngredient)return w.garnish();
     if(!bowl.portion)return reply(false,`Bowl ${id} is empty. Take a ladle from a pot first.`);
-    this.hand={kind:'bowl',station:id};return reply(true,`Carrying bowl ${id}. Tap the serving pass to send it out.`);
+    const res=w.pickUpBowl(id);if(res.ok)this.hand={kind:'bowl',station:id};return res;
   }
-  deliver(){
+  deliver(seatId:string){
     this.cancelBinTap();
-    if(!this.canUse('pass','pass'))return this.tooFar();
-    if(this.hand?.kind!=='bowl')return reply(false,'Pick up a filled clay bowl, then bring it to the serving pass.');
-    this.workspace.selectStation(this.hand.station);const res=this.workspace.serve();
-    if(res.ok){this.hand=null;return reply(true,`Bowl sent to the serving pass. ${this.workspace.servedCount} served.`);}return res;
+    if(!this.canUse('seat',seatId))return this.tooFar();
+    if(this.workspace.diningSpots.find(s=>s.id===seatId)?.portion)return reply(false,'This seat already has a bowl. It cannot be replaced. Choose an empty spot.');
+    if(this.hand?.kind!=='bowl')return reply(false,'Pick up a filled clay bowl, then carry it to this chair\'s bowl spot.');
+    const res=this.workspace.serve(seatId);if(res.ok)this.hand=null;return res;
+  }
+  trash(){
+    this.cancelBinTap();
+    if(!this.canUse('trash','trash'))return this.tooFar();
+    if(this.hand?.kind!=='bowl')return reply(false,'Pick up the unwanted bowl, then bring it to the trash can.');
+    const res=this.workspace.discardBowl();if(res.ok)this.hand=null;return res;
   }
   sink(){
     this.cancelBinTap();
     if(!this.canUse('sink','sink'))return this.tooFar();
-    if(this.hand?.kind==='bowl'){this.workspace.selectStation(this.hand.station);this.workspace.clearStation();this.hand=null;return reply(true,'Bowl rinsed and returned to the counter.');}
+    if(this.hand?.kind==='bowl'){this.workspace.discardBowl();this.hand=null;return reply(true,'Bowl rinsed and returned to the counter.');}
     this.workspace.selectedIngredient=null;this.hand={kind:'rinse'};return reply(true,'Rinse ready. Tap the pot or bowl you want to empty. Escape puts it down.');
   }
   stock(id:string,time=performance.now()){
     if(!this.canUse('buffer',id)){this.cancelBinTap();return this.tooFar();}
+    if(this.hand?.kind==='bowl')return reply(false,'Place, discard or put down the bowl before taking ingredients.');
     const w=this.workspace,slot=w.buffer.find(s=>s.id===id);
     if(!slot){this.cancelBinTap();return reply(false,'Choose a prep bin.');}
     const pending=this.lastBinTap;this.cancelBinTap();
@@ -124,14 +138,14 @@ export class KitchenInteraction {
   }
   carriedItem():HeldItem|null{
     const hand=this.hand;
-    if(hand?.kind==='bowl')return {kind:'bowl',portion:this.workspace.stations.find(s=>s.id===hand.station)?.portion||null};
+    if(hand?.kind==='bowl')return {kind:'bowl',portion:this.workspace.carriedBowl?.portion||null};
     if(hand)return hand;
     return this.workspace.selectedIngredient?{kind:'ingredient',id:this.workspace.selectedIngredient}:null;
   }
   describe(){
     if(this.hand?.kind==='ladle')return this.hand.portion?`Ladle · ${this.hand.portion.source} → empty bowl`:'Empty ladle → tap either pot';
     if(this.hand?.kind==='spatula')return 'Spatula → tap either pot to stir';
-    if(this.hand?.kind==='bowl')return `Bowl ${this.hand.station} → serving pass`;
+    if(this.hand?.kind==='bowl')return `Bowl ${this.hand.station}: carry to an empty seat spot or the trash can`;
     if(this.hand?.kind==='rinse')return 'Rinse → tap a pot, bowl or prep bin';
     return this.workspace.selectedIngredient?`${ingredientName(this.workspace.selectedIngredient)} → pot, bowl or prep bin`:'Hands free';
   }

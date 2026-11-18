@@ -6,7 +6,7 @@ import {KitchenWorkspace} from '../dist/src/KitchenWorkspace.js';
 import {BUFFER_SLOTS,MAIN_POTS} from '../dist/src/RestaurantLayout.js';
 const binContents=BUFFER_SLOTS.map((s,i)=>({id:['onion','carrot',null,'herbs'][i],...s.position}));
 import {COOKING_POSITION} from '../dist/src/RestaurantLayout.js';
-import {STORAGE_UNITS,FINISHING_STATIONS} from '../dist/src/RestaurantLayout.js';
+import {STORAGE_UNITS,FINISHING_STATIONS,SERVING_SPOTS} from '../dist/src/RestaurantLayout.js';
 import {planToWorld} from '../dist/src/IsoGeometry.js';
 import {equipmentApproaches} from '../dist/src/EquipmentReach.js';
 import {KitchenInteraction} from '../dist/src/KitchenInteraction.js';
@@ -37,6 +37,18 @@ async function makeScene(width=1200,height=690){
   const pot=(pid=1)=>point(COOKING_POSITION.x,COOKING_POSITION.y,pid);
   return {scene,state,canvas,host,listeners,calls,events,point,food,pot};
 }
+
+test('a carried bowl disappears from prep and a placed bowl renders only at the selected chair',async()=>{
+  const {scene}=await makeScene(),w=scene.workspace,i=new KitchenInteraction(w),draws=[];
+  scene.getCarried=()=>i.carriedItem();scene.drawBowl=(position,portion,scale=1)=>draws.push({position,portion,scale});
+  w.selectIngredient('carrot');w.addToPot('a');w.selectedIngredient=null;w.ladle();
+  i.touchBowl('1');scene.drawWorkstations();
+  assert.equal(draws.length,4);assert.ok(!draws.some(d=>d.position===FINISHING_STATIONS[0].position));
+  i.deliver('counter-chair-2');draws.length=0;scene.drawWorkstations();
+  assert.equal(draws.length,6);const served=draws.filter(d=>d.portion);
+  assert.equal(served.length,1);assert.equal(served[0].position,SERVING_SPOTS.find(s=>s.id==='counter-chair-2').position);
+  assert.deepEqual(served[0].portion.items,['carrot']);
+});
 
 test('renderer loads local assets, maps nonzero canvas offsets and high-DPI mobile coordinates',async()=>{
   const {scene,canvas,host,point,pot}=await makeScene();
