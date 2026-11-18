@@ -1,18 +1,33 @@
-# Customer arrivals
+# Service clock and customer parties
 
-Each gameplay session starts empty. After a random 3–8 seconds, a customer enters through the north entrance and randomly reserves an available seat. They follow the existing collision-safe navigation grid to the chair's side, then move into a seated pose over 0.65 seconds. They face the table and stay seated for this increment.
+A session starts at 06:00 and closes at 24:00. Customers are admitted from 07:00 until midnight. The first party arrives at opening; the preceding hour is uninterrupted preparation. One game minute takes five real seconds, so one hour takes five real minutes and the full 18-hour session takes 90 real minutes. Hidden tabs pause time and resume without catch-up. The clock stops at midnight; already admitted parties can finish sitting and serving remains available.
 
-The next 3–8 second countdown begins after seating. This deliberately admits one walking guest at a time, so customer paths never cross or deadlock. Occupied chair footprints keep later routes away from seated customers. Arrival stops when all 36 seats fill. Refresh starts a new session; background frame delays are clamped instead of spawning a crowd on return.
+## Arrival timing
 
-Reservation and occupancy are separate: a guest reserves a seat immediately, but `diningSpots.customerId` is assigned only on completing the sit animation. Serving requires that field and an empty bowl position. Rejected delivery preserves the bowl, hand, original portion and served count. All table spots remain invisible until a real bowl is placed.
+| Period | Usual interval (game minutes) | Minimum | Maximum |
+| --- | --- | --- | --- |
+| Normal service | 15–45 | 5 | 60 |
+| 10:00–12:00, 18:00–21:00 | 5–30 | 0 | 60 |
 
-Customers use replaceable canvas models with different shirt and hair colors. Walking, seating and facing use plan coordinates independently of camera zoom. Restaurant rendering orders every actor against furniture so wide tables and chair backs occlude them correctly. Reduced motion suppresses walking bob. No customer dialogue, orders, eating, departures or clearing are included.
+The random distribution puts 80% of gaps in the usual range, 10% in the lower tail and 10% in the upper tail. Rush windows include their starting time and end at noon and 21:00. A phase change reschedules pending arrivals under the new range, preserves the one-hour maximum, and restores the five-minute minimum when leaving rush. One party counts as one arrival, regardless of its size; movement and seating do not reset the timer. A due arrival cannot enter before opening or at/after midnight. Full capacity can prevent admission.
+
+## Parties and seats
+
+| Party size | Probability |
+| --- | --- |
+| 1 | 45% |
+| 2 | 35% |
+| 3 | 13% |
+| 4 | 7% |
+
+A party reserves an entire available table atomically before entering, including unused chairs. Unrelated parties cannot join that table. The four single counter places are independent and do not accept groups. Customers prefer the smallest suitable table and choose randomly among suitable tables and seats. Groups never split over different tables or shrink to fit.
+
+All members of a party arrive in the same event. They queue in a spaced line outside the north entrance and file to their seats one at a time, preventing collisions with one another and earlier parties. A new party can arrive while an earlier one walks. Existing navigation protects seated customers and furniture. Sitting takes 0.65 seconds and occupancy is assigned only when it completes.
+
+A seated customer accepts one bowl at their own table position. Serving a queued/walking customer, empty chair or already served place preserves the carried bowl. Seat markers remain invisible. Customers have no dialogue, orders, eating, departures or clearing yet. Occupied tables remain reserved until refresh, so spare chairs on a claimed table stay unused and a session can stop admitting guests before all 36 seats are filled.
 
 ## Verification
 
-- Three deterministic random sessions fill all 36 seats, checking unique reservations, walkable routes, customer separation, exact seat positions, occupancy and stopping at capacity. Every simulated seated customer then receives one bowl.
-- Serving before seating, serving an empty chair and a second bowl at an occupied place are rejected without losing the carried bowl.
-- All 36 bowl footprints fit within their tables with separation from neighboring bowls and seated bodies.
-- Existing cooking, input, camera, held-item, navigation, serving and standalone build tests remain active, with seated fixtures for tests that focus on serving.
+Tests cover the 90-minute day, exact time conversion, prep and midnight, rush boundaries, arrival bounds and distribution, five-minute normal minimum, one-hour maximum across rush boundaries, party-size frequency, atomic table ownership, no strangers sharing, no group splitting, complete collision-free seating and one bowl per seated customer. Three seeded sessions exercise the full day. The live clock test checks elapsed real time, phase labels and background pause. Existing cooking, input, camera, held-item, navigation, bowl-fit, depth-order and standalone build checks remain active.
 
-Run `npm test`. On environments that block local HTTP connections, the pre-existing HTTP preview test cannot connect; run `node --test --test-skip-pattern="preview serves" tests/*.test.mjs` for the remaining checks. Browser preview verification was blocked by the computer-use service's URL confidence check; no visual playthrough is claimed.
+Run npm test. If the environment blocks local HTTP connections, use node --test --test-skip-pattern="preview serves" tests/*.test.mjs for the remaining checks. Interactive browser verification remains unconfirmed because the preview tools were blocked in this environment.

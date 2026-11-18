@@ -1,8 +1,12 @@
 # The Soup Kitchen — Sprint 002 Restaurant Prototype
 
-## Latest increment: customers arriving and sitting
+## Latest increment: service clock and customer parties
 
-A fresh session starts empty. A guest arrives through the entrance after a random 3–8 second wait, chooses a random unclaimed seat, walks around furniture, and visibly sits facing the table. The next random wait begins after that guest sits. One guest uses the aisles at a time to prevent customer collisions and deadlocks; seated guests remain until refresh. All 36 places can fill. No orders, dialogue, eating or departures yet.
+Sessions begin at **06:00**, open to customers at **07:00**, and close at **24:00**. Each game minute takes five real seconds: one game hour takes five real minutes, prep lasts five real minutes, and the full session takes 90 real minutes. The header shows the clock and Prep, Open, Lunch rush, Dinner rush or Closed. Hidden tabs pause the clock.
+
+Outside 10:00–12:00 and 18:00–21:00, party arrivals are usually 15–45 game minutes apart, with a five-minute minimum and one-hour maximum. During those rush windows, usual gaps shorten to 5–30 minutes with no fixed minimum. The one-hour maximum still applies. Scheduling is independent of how long the preceding party takes to sit.
+
+Party sizes are weighted 45% singles, 35% duos, 13% trios and 7% groups of four. A party arrives as one event and reserves a whole table; unrelated parties never share a dining table, even if chairs remain empty. Single counter places are independent. Members enter in a short line and walk to their own seats without overlapping. No orders, dialogue, eating or departures yet; occupied tables remain claimed until refresh, so arrivals eventually stop when suitable tables run out.
 
 Seats are reserved before entering and become serveable only after the customer has fully sat down. Each customer accepts one bowl directly in front of their seat. Empty chairs and already served places reject delivery without consuming the carried bowl. Seat numbers and markers remain invisible. Choose **Whole restaurant** to watch arrivals.
 
