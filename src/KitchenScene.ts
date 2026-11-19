@@ -480,15 +480,25 @@ export class KitchenScene {
     c.restore();
   }
 
+  refreshClock(){
+    const clockReadout=document.getElementById('service-clock'),phaseReadout=document.getElementById('service-phase'),openButton=document.getElementById('open-shop');
+    if(clockReadout&&clockReadout.textContent!==this.clock.label)clockReadout.textContent=this.clock.label;
+    if(phaseReadout&&phaseReadout.textContent!==this.clock.phase)phaseReadout.textContent=this.clock.phase;
+    if(openButton)openButton.hidden=!this.clock.canOpenShop;
+  }
+  openShop(){
+    if(!this.clock.openShop())return false;
+    this.refreshClock();
+    this.changed({kind:'shop-open',message:'Shop open. It is 07:00.'});
+    return true;
+  }
   frame(time:number) {
     this.time=time;
     const elapsed=this.last===0?0:Math.max(0,time-this.last)/1000;
     const dt=Math.min(Math.max(time-this.last,0),50);this.last=time;
     this.player.update(dt/1000);
     if(this.customers.update(document.hidden?0:elapsed))this.changed({kind:'customers-changed'});
-    const clockReadout=document.getElementById('service-clock'),phaseReadout=document.getElementById('service-phase');
-    if(clockReadout&&clockReadout.textContent!==this.clock.label)clockReadout.textContent=this.clock.label;
-    if(phaseReadout&&phaseReadout.textContent!==this.clock.phase)phaseReadout.textContent=this.clock.phase;
+    this.refreshClock();
     const stirPose=this.getStirPose(time);if(!stirPose)this.stirAction=null;
     if(this.followPlayer&&this.player.moving&&!this.gesture.active&&!this.externalDrag){
       const world=planToWorld(this.player.position,40),p=this.camera.worldToScreen(world);

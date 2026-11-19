@@ -66,6 +66,7 @@ for(const item of ingredients){
   card.append(actions);$('ingredients').append(card);
 }
 $('put-down').addEventListener('click',()=>announce(interaction.putDown()));
+$('open-shop').addEventListener('click',()=>scene.openShop());
 $('close-storage').addEventListener('click',closeInventory);
 inventory.addEventListener('cancel',ev=>{ev.preventDefault();closeInventory();});
 inventory.addEventListener('click',ev=>{if(ev.target===inventory){const r=inventory.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)closeInventory();}});

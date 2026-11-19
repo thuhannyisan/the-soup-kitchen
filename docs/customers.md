@@ -1,6 +1,6 @@
 # Service clock and customer parties
 
-A session starts at 06:00 and closes at 24:00. Customers are admitted from 07:00 until midnight. The first party arrives at opening; the preceding hour is uninterrupted preparation. One game minute takes five real seconds, so one hour takes five real minutes and the full 18-hour session takes 90 real minutes. Hidden tabs pause time and resume without catch-up. The displayed clock stops at midnight; the internal timeline continues so served guests receive their full dining time and can finish walking out. New admissions remain closed.
+A session starts at 06:00 and closes at 24:00. Customers are admitted from 07:00 until midnight. The first party arrives at opening; the preceding hour is uninterrupted preparation. During prep, the Open shop button beside the clock skips directly to 07:00 without fast-forwarding cooking or resetting prepared food. It disappears as soon as opening time is reached, including when the clock advances naturally. It cannot rewind an open or closed day. One game minute takes five real seconds, so one hour takes five real minutes and the full 18-hour session takes 90 real minutes. Hidden tabs pause time and resume without catch-up. The displayed clock stops at midnight; the internal timeline continues so served guests receive their full dining time and can finish walking out. New admissions remain closed.
 
 ## Arrival timing
 

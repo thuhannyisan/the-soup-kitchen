@@ -2,7 +2,7 @@
 
 ## Latest increment: served customers finish and leave
 
-Sessions begin at **06:00**, open to customers at **07:00**, and close at **24:00**. Each game minute takes five real seconds: one game hour takes five real minutes, prep lasts five real minutes, and the full session takes 90 real minutes. The header shows the clock and Prep, Open, Lunch rush, Dinner rush or Closed. Hidden tabs pause the clock.
+Sessions begin at **06:00**, open to customers at **07:00**, and close at **24:00**. Each game minute takes five real seconds: one game hour takes five real minutes, prep lasts five real minutes, and the full session takes 90 real minutes. The header shows the clock and Prep, Open, Lunch rush, Dinner rush or Closed. During prep, **Open shop** beside the clock skips directly to 07:00 while preserving your kitchen preparation. The button disappears at 07:00 whether you use it or wait. Hidden tabs pause the clock.
 
 Outside 10:00–12:00 and 18:00–21:00, party arrivals are usually 15–45 game minutes apart, with a five-minute minimum and one-hour maximum. During those rush windows, usual gaps shorten to 5–30 minutes with no fixed minimum. The one-hour maximum still applies. Scheduling is independent of how long the preceding party takes to sit.
 
