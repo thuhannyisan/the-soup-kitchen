@@ -8,7 +8,7 @@ import type {WorldPoint} from './worldTypes.js';
 
 export type Customer={id:string;partyId:string;seat:Seat;position:WorldPoint;route:WorldPoint[];phase:'queued'|'entering'|'walking'|'sitting'|'seated'|'ready-to-leave'|'standing'|'leaving'|'exiting'|'gone';stride:number;sit:number;style:number};
 export const DINING_MINUTES=45;
-export type Party={id:string;size:number;tableId:string;arrivedAt:number;customerIds:string[]};
+export type Party={id:string;size:number;tableId:string;arrivedAt:number;customerIds:string[];diningStartedAt:number|null};
 export const PARTY_WEIGHTS=[{size:1,weight:.45},{size:2,weight:.35},{size:3,weight:.13},{size:4,weight:.07}];
 export function partySize(random=Math.random){let r=random();for(const p of PARTY_WEIGHTS){r-=p.weight;if(r<0)return p.size;}return 4;}
 const customerDirections={north:{x:0,y:-1},south:{x:0,y:1},east:{x:1,y:0},west:{x:-1,y:0}};
@@ -55,7 +55,7 @@ export class Customers {
       const available=[...places],chosen:Seat[]=[];
       while(chosen.length<size){const [seat]=available.splice(Math.min(available.length-1,Math.floor(this.random()*available.length)),1);chosen.push(seat);}
       const routes=chosen.map(s=>this.navigation.path(anchors.entrance,s.approach));if(routes.some(r=>!r))continue;
-      const party:Party={id:`party-${this.parties.length+1}`,size,tableId:key,arrivedAt:this.clock.minutes,customerIds:[]};
+      const party:Party={id:`party-${this.parties.length+1}`,size,tableId:key,arrivedAt:this.clock.minutes,customerIds:[],diningStartedAt:null};
       this.tableClaims.set(key,party.id);
       let queueY=Math.min(-.5,...this.guests.filter(g=>g.phase==='queued'||g.phase==='entering').map(g=>g.position.y-.8));
       for(const [i,seat] of chosen.entries()){
@@ -80,12 +80,23 @@ export class Customers {
       if(this.clock.minutes+1e-7>=this.nextArrival){this.arrive();this.schedule();}
     }
     let changed=false;
-    for(const g of this.guests){
-      const spot=this.workspace.diningSpots.find(s=>s.id===g.seat.id)!;
-      if(g.phase==='seated'&&spot.customerId===g.id&&spot.servedAt!==null&&this.clock.timelineMinutes-spot.servedAt>=DINING_MINUTES-1e-7){g.phase='ready-to-leave';changed=true;}
+    for(const party of this.parties){
+      const members=this.guests.filter(g=>g.partyId===party.id);
+      if(!members.some(g=>g.phase==='seated'))continue;
+      if(party.diningStartedAt===null){
+        const spots=members.map(g=>this.workspace.diningSpots.find(s=>s.id===g.seat.id)!);
+        if(members.length===party.size&&spots.every((spot,i)=>spot.customerId===members[i].id&&spot.servedAt!==null)){
+          // Latch the last successful serving before departures clear individual
+          // places. Spare chairs on a party's table do not count as members.
+          party.diningStartedAt=Math.max(...spots.map(spot=>spot.servedAt!));
+        }
+      }
+      if(party.diningStartedAt!==null&&this.clock.timelineMinutes-party.diningStartedAt>=DINING_MINUTES-1e-7){
+        for(const g of members)if(g.phase==='seated'){g.phase='ready-to-leave';changed=true;}
+      }
     }
-    // Departures and arrivals share one clear aisle. Dining timers keep running
-    // independently while a finished guest waits for the current walker.
+    // Each party finishes together; departures and arrivals share a clear aisle
+    // so members walk out in a line without overlapping each other.
     let guest=this.guests.find(g=>['entering','walking','sitting','standing','leaving','exiting'].includes(g.phase));
     if(!guest){
       const finished=this.guests.find(g=>g.phase==='ready-to-leave');
