@@ -6,7 +6,8 @@ import type {Seat} from './RestaurantLayout.js';
 import type {KitchenWorkspace} from './KitchenWorkspace.js';
 import type {WorldPoint} from './worldTypes.js';
 
-export type Customer={id:string;partyId:string;seat:Seat;position:WorldPoint;route:WorldPoint[];phase:'queued'|'entering'|'walking'|'sitting'|'seated';stride:number;sit:number;style:number};
+export type Customer={id:string;partyId:string;seat:Seat;position:WorldPoint;route:WorldPoint[];phase:'queued'|'entering'|'walking'|'sitting'|'seated'|'ready-to-leave'|'standing'|'leaving'|'exiting'|'gone';stride:number;sit:number;style:number};
+export const DINING_MINUTES=45;
 export type Party={id:string;size:number;tableId:string;arrivedAt:number;customerIds:string[]};
 export const PARTY_WEIGHTS=[{size:1,weight:.45},{size:2,weight:.35},{size:3,weight:.13},{size:4,weight:.07}];
 export function partySize(random=Math.random){let r=random();for(const p of PARTY_WEIGHTS){r-=p.weight;if(r<0)return p.size;}return 4;}
@@ -20,7 +21,7 @@ export class Customers {
   guests:Customer[]=[];
   // The room has no exterior floor. Keep the off-scene waiting line out of
   // both rendering and furniture depth sorting until a guest steps inside.
-  get visibleGuests(){return this.guests.filter(g=>g.phase!=='queued'&&g.position.y>=NAV_RADIUS);}
+  get visibleGuests(){return this.guests.filter(g=>g.phase!=='queued'&&g.phase!=='gone'&&g.position.y>=NAV_RADIUS);}
   navigation:Navigation;
   parties:Party[]=[];
   clock:ServiceClock;
@@ -32,6 +33,7 @@ export class Customers {
   random:()=>number;
   constructor(workspace:KitchenWorkspace,random= Math.random,navigation=new Navigation(anchors.entrance),clock=new ServiceClock()){
     this.workspace=workspace;this.random=random;this.navigation=navigation;this.clock=clock;
+    this.workspace.serviceMinute=()=>this.clock.timelineMinutes;
   }
   schedule(){
     const now=this.clock.minutes;let due=now+arrivalDelay(now,this.random);
@@ -78,15 +80,51 @@ export class Customers {
       if(this.clock.minutes+1e-7>=this.nextArrival){this.arrive();this.schedule();}
     }
     let changed=false;
-    const guest=this.guests.find(g=>g.phase!=='seated');if(!guest)return false;
+    for(const g of this.guests){
+      const spot=this.workspace.diningSpots.find(s=>s.id===g.seat.id)!;
+      if(g.phase==='seated'&&spot.customerId===g.id&&spot.servedAt!==null&&this.clock.timelineMinutes-spot.servedAt>=DINING_MINUTES-1e-7){g.phase='ready-to-leave';changed=true;}
+    }
+    // Departures and arrivals share one clear aisle. Dining timers keep running
+    // independently while a finished guest waits for the current walker.
+    let guest=this.guests.find(g=>['entering','walking','sitting','standing','leaving','exiting'].includes(g.phase));
+    if(!guest){
+      const finished=this.guests.find(g=>g.phase==='ready-to-leave');
+      if(finished){
+        const route=this.navigation.path(finished.seat.approach,anchors.entrance);
+        if(route){finished.route=route;finished.phase='standing';guest=finished;}
+      }
+    }
+    guest ||= this.guests.find(g=>g.phase==='queued');
+    if(!guest)return changed;
     if(guest.phase==='queued')guest.phase='entering';
     if(guest.phase==='entering'){
       const step=Math.min(remaining*2.5,anchors.entrance.y-guest.position.y);
       guest.position.y+=step;guest.stride+=step*7;
       if(guest.position.y>=anchors.entrance.y-1e-8){guest.position={...anchors.entrance};guest.phase='walking';}
-      return false;
+      return changed;
     }
-    if(guest.phase==='walking'){
+    if(guest.phase==='standing'){
+      guest.sit=Math.max(0,guest.sit-remaining/.65);
+      const t=guest.sit*guest.sit*(3-2*guest.sit),a=guest.seat.approach,b=guest.seat.position;
+      guest.position={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
+      if(guest.sit===0){
+        guest.phase='leaving';guest.position={...a};
+        const spot=this.workspace.diningSpots.find(s=>s.id===guest!.seat.id)!;
+        if(spot.customerId===guest.id){spot.customerId=null;spot.portion=null;spot.servedAt=null;}
+        changed=true;
+      }
+      return changed;
+    }
+    if(guest.phase==='exiting'){
+      guest.position.y=Math.max(NAV_RADIUS,guest.position.y-remaining*2.5);guest.stride+=remaining*2.5*7;
+      if(guest.position.y<=NAV_RADIUS){
+        guest.phase='gone';changed=true;
+        const party=this.parties.find(p=>p.id===guest!.partyId)!;
+        if(party.customerIds.every(id=>this.guests.some(g=>g.id===id&&g.phase==='gone'))&&this.tableClaims.get(party.tableId)===party.id)this.tableClaims.delete(party.tableId);
+      }
+      return changed;
+    }
+    if(guest.phase==='walking'||guest.phase==='leaving'){
       let travel=remaining*2.5;
       while(travel>0&&guest.route.length){
         const target=guest.route[0],dx=target.x-guest.position.x,dy=target.y-guest.position.y,d=Math.hypot(dx,dy);
@@ -94,7 +132,7 @@ export class Customers {
         const step=Math.min(travel,d);guest.position={x:guest.position.x+dx/d*step,y:guest.position.y+dy/d*step};guest.stride+=step*7;travel-=step;
         if(step===d){guest.position={...target};guest.route.shift();}
       }
-      if(!guest.route.length)guest.phase='sitting';
+      if(!guest.route.length)guest.phase=guest.phase==='leaving'?'exiting':'sitting';
     }else{
       guest.sit=Math.min(1,guest.sit+remaining/.65);
       const t=guest.sit*guest.sit*(3-2*guest.sit),a=guest.seat.approach,b=guest.seat.position;
@@ -108,8 +146,8 @@ export class Customers {
     return changed;
   }
   draw(c:CanvasRenderingContext2D,g:Customer,reducedMotion=false){
-    if(g.phase==='queued'||g.position.y<NAV_RADIUS)return;
-    const p=planToWorld(g.position),sitting=g.phase==='sitting'||g.phase==='seated',t=sitting?g.sit:0;
+    if(g.phase==='queued'||g.phase==='gone'||g.position.y<NAV_RADIUS)return;
+    const p=planToWorld(g.position),sitting=['sitting','seated','ready-to-leave','standing'].includes(g.phase),t=sitting?g.sit:0;
     const walk=!sitting&&!reducedMotion?Math.sin(g.stride):0,direction=customerDirections[g.seat.facing as keyof typeof customerDirections];
     const f=planToWorld(direction),o=planToWorld({x:0,y:0}),dx=(f.x-o.x)*.35,dy=(f.y-o.y)*.35;
     const surface=seatSurfaceHeight(props.find(p=>p.id===g.seat.id)!.kind);

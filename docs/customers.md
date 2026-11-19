@@ -1,6 +1,6 @@
 # Service clock and customer parties
 
-A session starts at 06:00 and closes at 24:00. Customers are admitted from 07:00 until midnight. The first party arrives at opening; the preceding hour is uninterrupted preparation. One game minute takes five real seconds, so one hour takes five real minutes and the full 18-hour session takes 90 real minutes. Hidden tabs pause time and resume without catch-up. The clock stops at midnight; already admitted parties can finish sitting and serving remains available.
+A session starts at 06:00 and closes at 24:00. Customers are admitted from 07:00 until midnight. The first party arrives at opening; the preceding hour is uninterrupted preparation. One game minute takes five real seconds, so one hour takes five real minutes and the full 18-hour session takes 90 real minutes. Hidden tabs pause time and resume without catch-up. The displayed clock stops at midnight; the internal timeline continues so served guests receive their full dining time and can finish walking out. New admissions remain closed.
 
 ## Arrival timing
 
@@ -24,7 +24,11 @@ A party reserves an entire available table atomically before entering, including
 
 All members of a party arrive in the same event. They wait off-scene in a spaced line and file through the north entrance to their seats one at a time, preventing collisions with one another and earlier parties. Waiting customers are not rendered until they reach interior floor; the scene has no exterior floor on which to draw a visible queue. A new party can arrive while an earlier one walks. Existing navigation protects seated customers and furniture. Sitting takes 0.65 seconds and occupancy is assigned only when it completes.
 
-A seated customer accepts one bowl at their own table position. Serving a queued/walking customer, empty chair or already served place preserves the carried bowl. Seat markers remain invisible. Customers have no dialogue, orders, eating, departures or clearing yet. Occupied tables remain reserved until refresh, so spare chairs on a claimed table stay unused and a session can stop admitting guests before all 36 seats are filled.
+A seated customer accepts one bowl at their own table position. Serving a queued/walking customer, empty chair or already served place preserves the carried bowl. Seat markers remain invisible. Each successful serving records a timestamp on that customer’s dining spot. A customer finishes 45 game minutes later (225 real seconds), stands, walks around furniture to the entrance and exits. Arrival time and seating time do not start this timer. An unserved customer has no deadline. Duplicate/failed servings cannot reset it.
+
+Party members have separate timers and can leave at different times. A finished diner waits for any active walker before standing, keeping arrivals and departures collision-free. The customer’s bowl, seat occupancy and serving timestamp clear after standing. The whole table remains reserved until the last member is fully outside, then is released for a new party. Served totals and history are preserved. Guests and parties retain unique IDs across table reuse; new occupants start with no bowl or timer. No dialogue, orders or manual clearing controls are included.
+
+Tests also cover the exact serving-based 45-minute deadline, unlimited unserved waiting, rejected attempts, independent party timers, whole-party table release, fresh occupancy after reuse, late servings past midnight and collision-free exit traffic.
 
 ## Customer rendering
 

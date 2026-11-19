@@ -11,7 +11,8 @@ export const ingredientName=(id:string|null)=>ingredients.find(i=>i.id===id)?.na
 export class KitchenWorkspace {
   pots=MAIN_POTS.map(p=>({id:p.id,label:p.label,state:new KitchenState()}));
   stations=FINISHING_STATIONS.map(s=>({id:s.id,portion:null as Portion|null}));
-  diningSpots=SERVING_SPOTS.map(s=>({id:s.id,customerId:null as string|null,portion:null as Portion|null}));
+  diningSpots=SERVING_SPOTS.map(s=>({id:s.id,customerId:null as string|null,portion:null as Portion|null,servedAt:null as number|null}));
+  serviceMinute:()=>number=()=>6*60;
   carriedBowl:{station:string;portion:Portion}|null=null;
   buffer=BUFFER_SLOTS.map((s,i)=>({id:s.id,ingredient:([ 'onion','carrot',null,'herbs' ][i]||null) as string|null}));
   selectedPot=MAIN_POTS[0].id;
@@ -102,6 +103,7 @@ export class KitchenWorkspace {
     if(!bowl)return result(false,'Pick up a filled clay bowl and carry it to this seat.');
     const snapshot=()=>({...bowl.portion,items:[...bowl.portion.items],garnishes:[...bowl.portion.garnishes]});
     spot.portion=snapshot();
+    spot.servedAt=this.serviceMinute();
     this.completed.unshift({number:++this.servedCount,station:bowl.station,seatId,portion:snapshot()});
     this.completed=this.completed.slice(0,8);this.carriedBowl=null;
     return result(true,'Bowl placed in front of this chair. This place now has one bowl.');
