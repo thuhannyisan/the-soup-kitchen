@@ -41,16 +41,31 @@ test('duplicate and rejected serving cannot restart or assign a dining timer',()
   const carried=JSON.stringify(w.carriedBowl);
   assert.equal(w.serve(a.seat.id).ok,false);assert.equal(w.serve('missing').ok,false);
   assert.equal(spot(a).servedAt,served);assert.equal(spot(b).servedAt,null);assert.equal(JSON.stringify(w.carriedBowl),carried);
-  c.update(200);assert.equal(a.phase,'standing');assert.equal(b.phase,'seated');
+  c.update(200);assert.equal(a.phase,'seated');assert.equal(b.phase,'seated');assert.equal(c.parties[0].diningStartedAt,null);
+  assert.ok(w.serve(b.seat.id).ok);const last=spot(b).servedAt;c.update(224.99);
+  assert.equal(a.phase,'seated');assert.equal(b.phase,'seated');assert.equal(c.parties[0].diningStartedAt,last);
+  c.update(.01);assert.equal(a.phase,'standing');assert.equal(b.phase,'ready-to-leave');
 });
 
-test('party members have separate serving timers and their table stays private until the last member exits',()=>{
+test('a party starts its shared timer at the last serving and keeps the table until the last member exits',()=>{
   const {c,serve,spot}=setup(2),[a,b]=c.guests,table=c.parties[0].tableId;
-  const first=serve(a);c.update(50);const second=serve(b);assert.ok(Math.abs(second-first-10)<1e-7);
-  c.update(175);assert.equal(a.phase,'standing');assert.equal(b.phase,'seated');assert.ok(c.tableClaims.has(table));
-  walkOut(c,a);assert.equal(b.phase,'seated');assert.ok(spot(b).portion);assert.ok(c.tableClaims.has(table));
-  c.update(Math.max(0,(second+45-c.clock.timelineMinutes)*5));assert.equal(b.phase,'standing');
+  const first=serve(b);c.update(50);const second=serve(a);assert.ok(Math.abs(second-first-10)<1e-7);
+  c.update(175);assert.equal(a.phase,'seated');assert.equal(b.phase,'seated');assert.ok(c.tableClaims.has(table));
+  c.update(49.99);assert.equal(a.phase,'seated');assert.equal(b.phase,'seated');
+  c.update(.01);assert.equal(c.parties[0].diningStartedAt,second);assert.equal(a.phase,'standing');assert.equal(b.phase,'ready-to-leave');
+  walkOut(c,a);assert.equal(b.phase,'ready-to-leave');assert.ok(spot(b).portion);assert.ok(c.tableClaims.has(table));
   walkOut(c,b);assert.equal(c.tableClaims.has(table),false);
+});
+
+test('a partially served trio waits for its last member, counting people rather than unused table chairs',()=>{
+  const {c,serve,spot}=setup(3),[a,b,last]=c.guests;
+  serve(a);c.update(50);serve(b);c.update(300);
+  assert.ok(c.guests.every(g=>g.phase==='seated'));assert.equal(c.parties[0].diningStartedAt,null);assert.equal(spot(last).servedAt,null);
+  const finalServing=serve(last);c.update(224.99);assert.ok(c.guests.every(g=>g.phase==='seated'));
+  c.update(.01);assert.equal(c.parties[0].diningStartedAt,finalServing);
+  assert.equal(a.phase,'standing');assert.equal(b.phase,'ready-to-leave');assert.equal(last.phase,'ready-to-leave');
+  for(const member of [a,b,last])walkOut(c,member);
+  assert.equal(c.tableClaims.size,0);
 });
 
 test('a cleared seat can host a new customer without inheriting the old timer or bowl',()=>{
@@ -62,11 +77,12 @@ test('a cleared seat can host a new customer without inheriting the old timer or
   assert.equal(w.servedCount,1);
 });
 
-test('late servings keep their full dining timer after midnight while arrivals remain closed',()=>{
-  const {c,serve}=setup(),g=c.guests[0];c.clock.minutes=23*60+50;serve(g);
-  c.update(50);assert.equal(c.clock.label,'24:00');assert.equal(g.phase,'seated');assert.equal(c.arrive(1),false);
-  c.update(174.99);assert.equal(g.phase,'seated');c.update(.01);assert.equal(g.phase,'standing');
-  walkOut(c,g);assert.equal(c.clock.label,'24:00');assert.equal(c.clock.open,false);
+test('a final party serving after midnight still starts a full shared timer while arrivals remain closed',()=>{
+  const {c,serve}=setup(2),[a,b]=c.guests;c.clock.minutes=23*60+50;serve(a);
+  c.update(50);assert.equal(c.clock.label,'24:00');assert.equal(a.phase,'seated');assert.equal(c.arrive(1),false);serve(b);
+  c.update(224.99);assert.equal(a.phase,'seated');assert.equal(b.phase,'seated');
+  c.update(.01);assert.equal(a.phase,'standing');assert.equal(b.phase,'ready-to-leave');
+  walkOut(c,a);walkOut(c,b);assert.equal(c.clock.label,'24:00');assert.equal(c.clock.open,false);
 });
 
 test('finished diners wait for the active walker and leave without overlapping another customer',()=>{
