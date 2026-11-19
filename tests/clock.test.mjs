@@ -19,6 +19,10 @@ test('service day runs from 06:00 to midnight at five real seconds per game minu
   c.update(3*300);assert.equal(c.label,'21:00');assert.equal(c.phase,'Open');
   c.update(3*300);assert.equal(c.label,'24:00');assert.equal(c.phase,'Closed');assert.equal(c.open,false);
   c.update(1000);assert.equal(c.label,'24:00');
+  assert.equal(c.openShop(),false,'opening cannot rewind a finished day');
+  const prep=new ServiceClock();prep.update(137);assert.equal(prep.canOpenShop,true);
+  assert.equal(prep.openShop(),true);assert.equal(prep.minutes,420);assert.equal(prep.label,'07:00');assert.equal(prep.canOpenShop,false);
+  prep.update(60);assert.equal(prep.openShop(),false);assert.equal(prep.label,'07:12');
 });
 
 test('rush windows include their starts and exclude noon and 21:00',()=>{
@@ -52,6 +56,7 @@ test('a full-day scheduler changes at rush boundaries, counts parties once and r
 test('clock and phase are visible in both modular and offline builds',async()=>{
   for(const file of ['dist/index.html','Kitchen-001.html']){
     const html=await readFile(file,'utf8');assert.match(html,/<time id="service-clock">06:00<\/time>/);assert.match(html,/id="service-phase">Prep/);
+    assert.match(html,/<button id="open-shop"[^>]*>Open shop<\/button>/);
   }
 });
 

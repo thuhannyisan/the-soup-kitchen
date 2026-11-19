@@ -14,6 +14,8 @@ export class ServiceClock {
   timelineMinutes=SERVICE_DAY.start;
   get minutes(){return this.timelineMinutes>=SERVICE_DAY.close-1e-7?SERVICE_DAY.close:this.timelineMinutes;}
   set minutes(value:number){this.timelineMinutes=value;}
+  get canOpenShop(){return this.timelineMinutes<SERVICE_DAY.open;}
+  openShop(){if(!this.canOpenShop)return false;this.timelineMinutes=SERVICE_DAY.open;return true;}
   get open(){return this.minutes>=SERVICE_DAY.open&&this.minutes<SERVICE_DAY.close;}
   get rush(){return this.open&&isRushMinute(this.minutes);}
   get phase(){return this.minutes<SERVICE_DAY.open?'Prep':this.minutes>=SERVICE_DAY.close?'Closed':this.rush?this.minutes<12*60?'Lunch rush':'Dinner rush':'Open';}

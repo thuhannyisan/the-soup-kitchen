@@ -42,11 +42,16 @@ async function makeScene(width=1200,height=690){
 test('live clock uses real elapsed time independently of the animation cap and pauses in a hidden tab',async()=>{
   const {scene,documentListeners,readouts}=await makeScene();
   scene.frame(1000);assert.equal(readouts.get('service-clock').textContent,'06:00');assert.equal(readouts.get('service-phase').textContent,'Prep');
+  assert.equal(readouts.get('open-shop').hidden,false);
   scene.frame(6000);assert.equal(readouts.get('service-clock').textContent,'06:01');assert.equal(scene.customers.parties.length,0);
   document.hidden=true;documentListeners.visibilitychange();scene.frame(10000);scene.frame(15000);assert.equal(scene.clock.label,'06:01');
   document.hidden=false;documentListeners.visibilitychange();scene.frame(20000);assert.equal(scene.clock.label,'06:01');
   scene.frame(25000);assert.equal(scene.clock.label,'06:02');
-  scene.clock.minutes=10*60;scene.frame(25016);assert.equal(readouts.get('service-phase').textContent,'Lunch rush');
+  const before=JSON.stringify(scene.workspace);assert.equal(scene.openShop(),true);
+  assert.equal(readouts.get('service-clock').textContent,'07:00');assert.equal(readouts.get('service-phase').textContent,'Open');assert.equal(readouts.get('open-shop').hidden,true);
+  assert.equal(JSON.stringify(scene.workspace),before,'opening preserves all preparation');
+  scene.frame(25016);assert.equal(scene.customers.parties.length,1);assert.equal(scene.openShop(),false);
+  scene.clock.minutes=10*60;scene.frame(25032);assert.equal(readouts.get('service-phase').textContent,'Lunch rush');assert.equal(readouts.get('open-shop').hidden,true);
 });
 
 test('a carried bowl disappears from prep and a placed bowl renders only at the selected chair',async()=>{
