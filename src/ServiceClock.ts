@@ -11,10 +11,14 @@ export function arrivalDelay(minute:number,random=Math.random){
   return min+random()*(max-min);
 }
 export class ServiceClock {
-  minutes=SERVICE_DAY.start;
+  timelineMinutes=SERVICE_DAY.start;
+  get minutes(){return this.timelineMinutes>=SERVICE_DAY.close-1e-7?SERVICE_DAY.close:this.timelineMinutes;}
+  set minutes(value:number){this.timelineMinutes=value;}
   get open(){return this.minutes>=SERVICE_DAY.open&&this.minutes<SERVICE_DAY.close;}
   get rush(){return this.open&&isRushMinute(this.minutes);}
   get phase(){return this.minutes<SERVICE_DAY.open?'Prep':this.minutes>=SERVICE_DAY.close?'Closed':this.rush?this.minutes<12*60?'Lunch rush':'Dinner rush':'Open';}
   get label(){const m=Math.min(SERVICE_DAY.close,Math.floor(this.minutes+1e-7));return `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;}
-  update(seconds:number){if(Number.isFinite(seconds)&&seconds>0)this.minutes=Math.min(SERVICE_DAY.close,this.minutes+seconds/SERVICE_DAY.secondsPerMinute);}
+  // Display and admissions stop at midnight; already served guests still get
+  // their full dining time and can finish walking out after closing.
+  update(seconds:number){if(Number.isFinite(seconds)&&seconds>0)this.timelineMinutes+=seconds/SERVICE_DAY.secondsPerMinute;}
 }

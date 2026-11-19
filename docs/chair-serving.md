@@ -35,4 +35,4 @@ The in-app browser could not connect to the local preview, so interactive visual
 
 Serving now requires a seated customer occupying that exact seat (`customerId`), as well as no bowl already placed. Entering guests reserve their seats but cannot receive a bowl until seated.
 
-Customers now enter and sit automatically; see [customer behavior](customers.md). Eating and table clearing are not simulated yet. Placed bowls cannot be picked up, garnished, rinsed or replaced. They remain until refresh resets this unsaved prototype, even after their serving record leaves the eight-entry history. Supplies remain unlimited.
+Customers now enter and sit automatically; see [customer behavior](customers.md). Served customers finish after 45 game minutes, walk out, and free their bowls and seats automatically. A table becomes available to another party only after all members leave. Placed bowls cannot be picked up, garnished, rinsed or replaced. They remain until that customer stands to leave, even after their serving record leaves the eight-entry history. Supplies remain unlimited.
