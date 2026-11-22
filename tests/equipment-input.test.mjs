@@ -23,7 +23,7 @@ function setup(){
     requireNearby(kind,id){return this.canUseEquipment(kind,id);},
     approachEquipment(kind,id){this.approaches.push({kind,id});},
     camera:{stop(){},worldToScreen:p=>p,focus(){}},canvas:{getBoundingClientRect:()=>({left:0,top:0})},
-    stirs:[],worldPoint:(x,y)=>({x,y}),addIngredient:(_,id)=>scene.requireNearby('pot',id)&&w.addToPot(id),stir(){this.stirs.push(w.selectedPot);},pour(){},reset(){}};
+    stirs:[],pours:[],worldPoint:(x,y)=>({x,y}),addIngredient:(_,id)=>scene.requireNearby('pot',id)&&w.addToPot(id),stir(){this.stirs.push(w.selectedPot);},pour(source,id){this.pours.push([source,id]);},reset(){}};
   for(const spot of w.diningSpots)spot.customerId=`fixture-${spot.id}`;
   const controls=new EquipmentControls(scene,interaction,()=>{});
   const button=(kind,id)=>controls.entries.find(e=>e.kind===kind&&e.id===id).button;
@@ -166,26 +166,30 @@ test('one wall spatula and ladle equip first, then work on either nearby pot wit
   w.selectIngredient('onion');w.addToPot('a');w.selectIngredient('herbs');w.addToPot('b');interaction.putDown();
   assert.deepEqual(controls.entries.filter(e=>e.kind==='tool').map(e=>e.id),['ladle','spatula']);
   assert.equal(controls.entries.some(e=>e.kind==='spoon'||e.kind==='ladle'),false);
-  const clickTool=id=>{const b=button('tool',id);fire(b,'pointerdown');fire(b,'pointerup');fire(b,'click');};
-  scene.player.position=equipmentApproaches('tool','spatula')[0];clickTool('spatula');
+  const click=(kind,id)=>{const b=button(kind,id);fire(b,'pointerdown');fire(b,'pointerup');fire(b,'click');};
+  scene.player.position=equipmentApproaches('tool','spatula')[0];click('tool','spatula');
   assert.equal(interaction.hand.kind,'spatula');assert.deepEqual(scene.stirs,[]);assert.equal(w.stations[0].portion,null);
   assert.deepEqual(scene.getCarried(),{kind:'spatula'});
   controls.activate('pot','a');assert.deepEqual(scene.stirs,[],'far pot cannot be stirred');
   for(const pot of ['a','b']){scene.player.position=equipmentApproaches('pot',pot)[0];controls.activate('pot',pot);}
   assert.deepEqual(scene.stirs,['a','b']);assert.equal(interaction.hand.kind,'spatula');
   assert.equal(interaction.scoop('a').ok,false);
-  scene.player.position=equipmentApproaches('tool','ladle')[0];clickTool('ladle');
+  scene.player.position=equipmentApproaches('tool','ladle')[0];click('tool','ladle');
   assert.deepEqual(interaction.hand,{kind:'ladle',portion:null});assert.equal(w.stations[0].portion,null);
   scene.player.position=equipmentApproaches('pot','a')[0];controls.activate('pot','a');
   assert.deepEqual(interaction.hand.portion.items,['onion']);
-  scene.player.position=equipmentApproaches('station','1')[0];controls.activate('station','1');
-  assert.deepEqual(w.stations[0].portion.items,['onion']);assert.deepEqual(interaction.hand,{kind:'ladle',portion:null});
-  controls.activate('station','2');assert.equal(w.stations[1].portion,null,'empty ladle cannot pour');
+  scene.player.position=equipmentApproaches('station','1')[0];click('station','1');
+  assert.deepEqual(w.stations[0].portion.items,['onion']);assert.deepEqual(interaction.hand.portion.items,['onion']);
+  scene.player.position=equipmentApproaches('station','2')[0];click('station','2');
+  assert.deepEqual(w.stations[1].portion.items,['onion']);assert.deepEqual(interaction.hand,{kind:'ladle',portion:null});
+  scene.player.position=equipmentApproaches('station','3')[0];click('station','3');
+  assert.equal(w.stations[2].portion,null,'empty ladle cannot pour');
+  assert.deepEqual(scene.pours,[['Pot A','1'],['Pot A','2']]);
   scene.player.position=equipmentApproaches('pot','b')[0];controls.activate('pot','b');
   assert.deepEqual(interaction.hand.portion.items,['herbs']);
-  scene.player.position=equipmentApproaches('station','2')[0];controls.activate('station','2');
-  assert.deepEqual(w.stations[1].portion.items,['herbs']);
-  scene.player.position=equipmentApproaches('tool','ladle')[0];clickTool('ladle');assert.equal(scene.getCarried(),null);
+  scene.player.position=equipmentApproaches('station','3')[0];click('station','3');
+  assert.deepEqual(w.stations[2].portion.items,['herbs']);
+  scene.player.position=equipmentApproaches('tool','ladle')[0];click('tool','ladle');assert.equal(scene.getCarried(),null);
 });
 
 test('dragging a wall tool does not perform actions, and held items replace the model hand consistently',()=>{

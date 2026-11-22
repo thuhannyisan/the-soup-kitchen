@@ -5,15 +5,29 @@ import {readFile} from 'node:fs/promises';
 import {KitchenWorkspace} from '../dist/src/KitchenWorkspace.js';
 import {KitchenInteraction} from '../dist/src/KitchenInteraction.js';
 
-test('ladle carries a snapshot from its own pot and cannot overwrite a filled bowl',()=>{
+test('one scoop fills two independently finishable bowls from the same broth snapshot',()=>{
   const w=seatedWorkspace(),i=new KitchenInteraction(w);
   assert.equal(i.scoop('a').ok,false);
   i.takeIngredient('onion');w.addToPot('a');i.turnHeat('a',3);assert.ok(i.equip('ladle').ok);assert.ok(i.scoop('a').ok);
   w.selectIngredient('carrot');w.addToPot('a');w.selectIngredient('herbs');w.addToPot('b');
-  assert.ok(i.touchBowl('3').ok);assert.deepEqual(i.hand,{kind:'ladle',portion:null});
-  assert.deepEqual(w.stations[2].portion,{source:'Pot A',items:['onion'],garnishes:[],heat:3});
-  assert.ok(i.scoop('b').ok);assert.equal(i.touchBowl('3').ok,false);assert.equal(i.hand.kind,'ladle');
-  assert.ok(i.touchBowl('4').ok);assert.deepEqual(w.stations[3].portion.items,['herbs']);
+  assert.ok(i.touchBowl('3').ok);
+  assert.match(i.describe(),/1 pour left/);
+  assert.equal(i.touchBowl('3').ok,false,'a filled bowl cannot use the remaining pour');
+  assert.ok(i.touchBowl('4').ok);
+  assert.deepEqual(i.hand,{kind:'ladle',portion:null});
+  assert.equal(i.touchBowl('5').ok,false);
+  assert.equal(w.stations[4].portion,null);
+  const broth={source:'Pot A',items:['onion'],garnishes:[],heat:3};
+  assert.deepEqual(w.stations[2].portion,broth);
+  assert.deepEqual(w.stations[3].portion,broth);
+  assert.ok(i.takeIngredient('lemon').ok);
+  assert.ok(i.touchBowl('3').ok);
+  assert.deepEqual(w.stations[2].portion.garnishes,['lemon']);
+  assert.deepEqual(w.stations[3].portion,broth);
+  assert.ok(i.equip('ladle').ok);
+  assert.ok(i.scoop('b').ok);
+  assert.ok(i.touchBowl('5').ok);
+  assert.deepEqual(w.stations[4].portion.items,['herbs']);
 });
 
 test('a finished bowl is carried to its chair, served once, and leaves other bowls and pots intact',()=>{
@@ -30,7 +44,7 @@ test('a finished bowl is carried to its chair, served once, and leaves other bow
 
 test('putting down returns equipment without discarding bowls and sink targets only the carried bowl',()=>{
   const w=seatedWorkspace(),i=new KitchenInteraction(w);
-  i.takeIngredient('tomato');w.addToPot();i.equip('ladle');i.scoop('a');i.touchBowl('1');i.scoop('a');i.touchBowl('2');
+  i.takeIngredient('tomato');w.addToPot();i.equip('ladle');i.scoop('a');i.touchBowl('1');i.touchBowl('2');
   i.putDown();i.touchBowl('1');i.putDown();assert.ok(w.stations[0].portion);
   i.touchBowl('2');i.sink();assert.equal(w.stations[1].portion,null);assert.ok(w.stations[0].portion);
   assert.equal(w.servedCount,0);i.sink();i.touchBowl('1');assert.equal(w.stations[0].portion,null);
