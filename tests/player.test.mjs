@@ -73,6 +73,22 @@ test('the held ingredient renders at the model hand and vanishes when hands are 
   }
 });
 
+test('the player draws two bowls at separate hands, then only the remaining bowl',()=>{
+  const player=new Player(),calls=[];
+  const ctx=new Proxy({}, {get:(_,key)=>(...args)=>calls.push([key,...args]),set:()=>true});
+  const first={source:'Pot A',items:['onion'],garnishes:[],heat:1};
+  const second={source:'Pot A',items:['onion'],garnishes:['lemon'],heat:1};
+  const handPositions=()=>calls.filter(([name,x,y])=>name==='translate'&&Math.abs(x)===19&&y===-37);
+  const bowlRims=()=>calls.filter(([name,x,y,rx,ry])=>name==='ellipse'&&x===0&&y===-3&&rx===17&&ry===8);
+  player.draw(ctx,true,{kind:'bowl',portion:first,secondPortion:second});
+  assert.deepEqual(handPositions(),[['translate',19,-37],['translate',-19,-37]]);
+  assert.equal(bowlRims().length,2);
+  calls.length=0;
+  player.draw(ctx,true,{kind:'bowl',portion:second});
+  assert.equal(handPositions().length,1);
+  assert.equal(bowlRims().length,1);
+});
+
 test('wide furniture occludes a player behind it, while the player stands in front of the stove and dining tables',()=>{
   const restaurant=new Restaurant(),order=[];
   restaurant.drawStatic=()=>{};restaurant.drawCachedProp=(_,p)=>order.push(p.id);

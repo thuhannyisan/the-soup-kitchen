@@ -1,7 +1,7 @@
 import {soupColor} from './Simmer.js';
 import type {Portion} from './KitchenWorkspace.js';
 
-export type HeldItem={kind:'ingredient';id:string}|{kind:'ladle';portion:Portion|null}|{kind:'spatula'}|{kind:'bowl';portion:Portion|null}|{kind:'rinse'};
+export type HeldItem={kind:'ingredient';id:string}|{kind:'ladle';portion:Portion|null}|{kind:'spatula'}|{kind:'bowl';portion:Portion;secondPortion?:Portion}|{kind:'rinse'};
 
 /** One utensil drawing is reused on its wall hook and in the model's hand. */
 export function drawUtensil(c:CanvasRenderingContext2D,kind:'ladle'|'spatula',portion:Portion|null=null){
@@ -29,7 +29,7 @@ export function drawHeldItem(c:CanvasRenderingContext2D,item:HeldItem,images:Map
   if(item.kind==='bowl'){
     c.fillStyle='#946342';c.beginPath();c.ellipse(0,2,16,10,0,0,Math.PI*2);c.fill();
     c.fillStyle='#d2a174';c.beginPath();c.ellipse(0,-3,17,8,0,0,Math.PI*2);c.fill();
-    c.fillStyle=item.portion?`rgb(${soupColor([...item.portion.items,...item.portion.garnishes]).map(Math.round).join(',')})`:'#594332';
+    c.fillStyle=`rgb(${soupColor([...item.portion.items,...item.portion.garnishes]).map(Math.round).join(',')})`;
     c.beginPath();c.ellipse(0,-3,13,5,0,0,Math.PI*2);c.fill();
   }else{c.fillStyle='#b8c29b';c.fillRect(-10,-6,20,13);c.strokeStyle='#e0d9b6';c.lineWidth=2;c.strokeRect(-10,-6,20,13);}
   c.restore();

@@ -8,15 +8,15 @@ Outside 10:00–12:00 and 18:00–21:00, party arrivals are usually 15–45 game
 
 Party sizes are weighted 45% singles, 35% duos, 13% trios and 7% groups of four. A party arrives as one event and reserves a whole table; unrelated parties never share a dining table, even if chairs remain empty. Single counter places are independent. Members enter in a short line and walk to their own seats without overlapping. A party stays for 45 game minutes (3 minutes 45 real seconds) starting only when its last member receives their bowl. Partially served parties keep waiting together. A solo customer counts from their own serving. At the deadline they stand and walk out through the entrance, yielding to the current walker. Their bowl and seat clear when they stand; the table stays private until the entire party has exited, then becomes available to another party. Party members finish together, then leave in a line. Late servings receive the full 45 minutes even after midnight; the visible clock stays Closed at 24:00. No orders or dialogue yet.
 
-Seats are reserved before entering and become serveable only after the customer has fully sat down. Each customer accepts one bowl directly in front of their seat. Empty chairs and already served places reject delivery without consuming the carried bowl. Seat numbers and markers remain invisible. Choose **Whole restaurant** to watch arrivals.
+Seats are reserved before entering and become serveable only after the customer has fully sat down. Each customer accepts one bowl directly in front of their seat. Empty chairs and already served places reject delivery without using a carried bowl. Seat numbers and markers remain invisible. Choose **Whole restaurant** to watch arrivals.
 
 See [customer behavior and verification](docs/customers.md).
 
 ## Serving each chair and discarding mistakes
 
-All 36 seats now have an individually mapped, invisible bowl spot on the surface directly in front of them. Each seat has capacity for one customer and its own bowl state. Tap a filled finishing bowl to carry it, walk to a chair (or tap its distant spot to walk over), then tap the empty spot to place it. The shared serving pass is removed. A placed bowl stays visible and blocks any second bowl or replacement. Other seats at the same table remain independent.
+All 36 seats now have an individually mapped, invisible bowl spot on the surface directly in front of them. Each seat has capacity for one customer and its own bowl state. Tap up to two filled finishing bowls to carry one in each hand. Walk to a seated customer (or tap their distant bowl spot to walk over), then tap the empty spot to place the first bowl you picked up. The shared serving pass is removed. A placed bowl stays visible and blocks any second bowl or replacement. Other seats at the same table remain independent.
 
-A metal trash can beside the sink discards the carried bowl and makes its finishing station available again. Escape/Put down returns the original soup to its reserved finishing station. Carried bowls disappear from the prep surface and keep their own soup and garnishes. Picking up ingredients or another tool cannot silently lose a carried bowl. No bowl teleporting through drag-and-drop.
+The trash can beside the sink discards one bowl per tap in pickup order, freeing its finishing station. Escape or Put down returns all carried bowls to their reserved stations. Carried bowls disappear from the prep surface and keep their own soup and garnishes. Picking up ingredients or another tool cannot silently lose a carried bowl. No bowl teleporting through drag-and-drop.
 
 The finishing station extends into a lower wooden customer counter with four eating places and four backed chairs. The five finishing bowls stay on the raised gray kitchen worktop, with working positions only on the kitchen side. All eight dining tables remain, for 36 total seating places.
 
@@ -92,9 +92,9 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 - Touch a physical pantry, fridge or overhead spice cupboard to open its searchable inventory. Take an ingredient, then tap either pot to add it. Tap a stocked prep bin to take its ingredient, or drag the ingredient into a pot or filled bowl.
 - Turn each circular stove knob by dragging around its dial. Tap to cycle Off, Low, Medium and High. Focus a knob and use arrow keys, Home or End for keyboard control. Each burner affects only its own pot.
 - Equip the wall spatula, then tap either pot to stir. Equip the wall ladle, tap either pot to scoop, then tap up to two empty clay bowls to pour. Both bowls start with the same broth and can be finished separately.
-- Take an ingredient and tap a filled bowl to add a finish. Put the ingredient down, pick up the bowl, then walk to and tap the clear table space directly in front of a seated customer. Occupied spots reject replacement. Carry an unwanted bowl to the trash can beside the sink and tap to discard.
-- With an ingredient in hand, tap an empty bin to stock it, or double tap a bin to place or swap. Use the sink and then tap a pot, bowl or bin to empty it. Carrying a bowl to the sink rinses only that bowl.
-- Put down or Escape returns the held ingredient/tool. A carried bowl goes back to its original station. Pointer cancellation and losing focus cancel drags without adding ingredients or serving bowls.
+- Take an ingredient and tap a filled bowl to add a finish. Put the ingredient down, then pick up one or two filled bowls. Tap the clear table space in front of a seated customer to serve one bowl at a time in pickup order. Occupied spots reject replacement. Tap the trash can beside the sink to discard one bowl.
+- With an ingredient in hand, tap an empty bin to stock it, or double tap a bin to place or swap. Use the sink and then tap a pot, bowl or bin to empty it. The sink rinses one carried bowl per tap in pickup order.
+- Put down or Escape returns the held ingredient/tool. Carried bowls go back to their original stations. Pointer cancellation and losing focus cancel drags without adding ingredients or serving bowls.
 - Tap empty floor to walk around the restaurant. Drag empty floor to pan. Wheel or pinch to zoom. Player returns the camera to your character. Camera buttons offer alternatives. The initial view is near the kitchen; small screens keep a usable cooking distance and can pan to equipment at the edges. At distant zoom, tap equipment to move closer before using it.
 - Tab through equipment and storage; Enter/Space activates buttons. With the canvas focused, arrow keys pan, +/− zoom and 0 fits the room. Refresh resets this unsaved prototype.
 
@@ -109,7 +109,7 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 | `src/Restaurant.ts` | Data-driven static room and furniture, cached separately from cooking effects |
 | `src/RestaurantLayout.ts` | Reference-based room, zones, furniture dimensions, seat approaches and collision geometry |
 | `src/IsoGeometry.ts` | Shared top-down plan to isometric world projection and its inverse |
-| `src/KitchenWorkspace.ts` | Independent pots, portion snapshots, bins, storage selection, carried bowl, per-seat bowls and local serving log |
+| `src/KitchenWorkspace.ts` | Independent pots, portion snapshots, bins, storage selection, carried bowls, per-seat bowls and local serving log |
 | `src/KitchenInteraction.ts` | Held equipment, ladle snapshots, per-chair serving, discarding and rinsing |
 | `src/EquipmentControls.ts` | Camera-anchored equipment, circular knobs and pointer gestures |
 | `src/worldTypes.ts` | Shared point and bounds types |

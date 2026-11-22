@@ -16,6 +16,15 @@ function setup(canUse=()=>true){
   return {w,i,fill};
 }
 
+function walkToEquipment(player,kind,id){
+  const target=equipmentApproaches(kind,id)[0];assert.ok(player.moveTo(target));
+  for(let frame=0;frame<4000&&player.moving;frame++){
+    const before={...player.position};player.update(1/30);assert.ok(clearWalk(before,player.position));
+  }
+  assert.ok(Math.hypot(player.position.x-target.x,player.position.y-target.y)<1e-8);
+  assert.ok(canUseEquipment(player.position,kind,id));
+}
+
 test('every chair has capacity one and one distinct spot directly in front on its own table',()=>{
   assert.equal(SERVING_SPOTS.length,36);
   assert.equal(new Set(SERVING_SPOTS.map(s=>s.id)).size,36);
@@ -36,13 +45,7 @@ test('every chair has capacity one and one distinct spot directly in front on it
 
 test('a real walking player can carry and place one bowl at every chair without crossing furniture',()=>{
   const player=new Player(),{w,i,fill}=setup((kind,id)=>canUseEquipment(player.position,kind,id));
-  const walk=(kind,id)=>{
-    const target=equipmentApproaches(kind,id)[0];assert.ok(player.moveTo(target));
-    for(let frame=0;frame<4000&&player.moving;frame++){
-      const before={...player.position};player.update(1/30);assert.ok(clearWalk(before,player.position));
-    }
-    assert.deepEqual(player.position,target);assert.ok(canUseEquipment(player.position,kind,id));
-  };
+  const walk=(kind,id)=>walkToEquipment(player,kind,id);
   for(const spot of SERVING_SPOTS){
     walk('station','1');fill();assert.ok(i.touchBowl('1').ok);
     assert.equal(w.stations[0].portion,null);assert.ok(w.carriedBowl);
@@ -72,26 +75,63 @@ test('occupied, unknown and repeated placement cannot replace a bowl or consume 
   assert.equal(w.servedCount,2);assert.equal(w.completed[0].seatId,'regular-1-s');
 });
 
+test('one trip serves two independently finished bowls in pickup order',()=>{
+  const player=new Player(),{w,i}=setup((kind,id)=>canUseEquipment(player.position,kind,id));
+  const walk=(kind,id)=>walkToEquipment(player,kind,id);
+  walk('tool','ladle');assert.ok(i.equip('ladle').ok);
+  walk('pot','a');assert.ok(i.scoop('a').ok);
+  walk('station','1');assert.ok(i.touchBowl('1').ok);
+  walk('station','2');assert.ok(i.touchBowl('2').ok);
+  assert.ok(i.putDown().ok);
+  assert.ok(i.takeIngredient('lemon').ok);
+  assert.ok(i.touchBowl('2').ok);
+  assert.ok(i.putDown().ok);
+  assert.ok(i.touchBowl('2').ok);
+  walk('station','1');assert.ok(i.touchBowl('1').ok);
+  assert.deepEqual(w.carriedBowls.map(bowl=>bowl.station),['2','1']);
+  assert.equal(i.deliver('regular-1-n').ok,false,'both bowls require walking to the table');
+  walk('seat','regular-1-n');assert.ok(i.deliver('regular-1-n').ok);
+  assert.equal(i.hand.kind,'bowl');
+  assert.equal(i.deliver('regular-1-n').ok,false);
+  assert.deepEqual(w.carriedBowls.map(bowl=>bowl.station),['1']);
+  walk('seat','regular-1-s');assert.ok(i.deliver('regular-1-s').ok);
+  assert.equal(i.hand,null);
+  assert.equal(w.servedCount,2);
+  assert.deepEqual(w.completed.map(entry=>[entry.station,entry.seatId,entry.portion.garnishes]),[
+    ['1','regular-1-s',[]],['2','regular-1-n',['lemon']]
+  ]);
+});
+
 test('carried bowls reserve the original station, reject silent hand replacement and return unchanged on Escape',()=>{
-  const {w,i,fill}=setup();fill();i.touchBowl('1');
-  const before=JSON.stringify(w.carriedBowl);
-  assert.equal(w.ladle().ok,false);assert.equal(w.clearStation().ok,false);
-  for(const res of [i.takeIngredient('onion'),i.stock('1'),i.equip('ladle'),i.touchBowl('1'),i.touchBowl('2')])assert.equal(res.ok,false);
-  assert.equal(JSON.stringify(w.carriedBowl),before);assert.equal(i.carriedItem().kind,'bowl');
+  const {w,i,fill}=setup();fill();fill('2');fill('3');
+  assert.ok(i.touchBowl('2').ok);assert.ok(i.touchBowl('1').ok);
+  const portions=w.carriedBowls.map(bowl=>bowl.portion);
+  for(const id of ['1','2']){
+    w.selectStation(id);
+    assert.equal(w.ladle().ok,false);assert.equal(w.clearStation().ok,false);
+  }
+  for(const res of [i.takeIngredient('onion'),i.stock('1'),i.equip('ladle'),i.touchBowl('1'),i.touchBowl('2'),i.touchBowl('3')])assert.equal(res.ok,false);
+  assert.deepEqual(w.carriedBowls.map(bowl=>bowl.portion),portions);
+  assert.equal(i.carriedItem().secondPortion,portions[1]);
+  assert.ok(w.stations[2].portion,'third bowl stays on the counter');
   assert.ok(i.putDown().ok);assert.equal(i.hand,null);assert.equal(w.carriedBowl,null);
-  assert.deepEqual(w.stations[0].portion.items,['carrot']);assert.equal(w.stations[1].portion,null);
+  assert.equal(w.stations[0].portion,portions[1]);assert.equal(w.stations[1].portion,portions[0]);
   assert.ok(i.touchBowl('1').ok);assert.equal(w.stations[0].portion,null);
 });
 
-test('trash discards only the nearby carried bowl, releases its station and never counts as serving',()=>{
+test('trash and sink clear one nearby carried bowl at a time',()=>{
   let nearby=true;const {w,i,fill}=setup(()=>nearby);
-  fill();i.touchBowl('1');i.deliver('counter-chair-1');fill('2');fill('3');i.touchBowl('2');
+  fill();i.touchBowl('1');i.deliver('counter-chair-1');fill('2');fill('3');fill('4');
+  assert.ok(i.touchBowl('2').ok);assert.ok(i.touchBowl('4').ok);
   const seated=JSON.stringify(w.diningSpots),pot=JSON.stringify(w.pots),other=JSON.stringify(w.stations[2]);
   nearby=false;const before=JSON.stringify(w);assert.equal(i.trash().ok,false);assert.equal(JSON.stringify(w),before);
-  nearby=true;assert.ok(i.trash().ok);assert.equal(i.hand,null);assert.equal(w.carriedBowl,null);
+  nearby=true;assert.ok(i.trash().ok);assert.equal(i.hand.kind,'bowl');assert.equal(w.carriedBowl.station,'4');
   assert.equal(w.stations[1].portion,null);assert.equal(w.servedCount,1);assert.equal(w.discardedCount,1);
+  fill('2');assert.ok(w.stations[1].portion);assert.ok(i.touchBowl('2').ok);
+  assert.ok(i.sink().ok);assert.equal(w.carriedBowl.station,'2');assert.equal(w.stations[3].portion,null);
+  assert.ok(i.sink().ok);assert.equal(i.hand,null);assert.equal(w.carriedBowl,null);
   assert.equal(JSON.stringify(w.diningSpots),seated);assert.equal(JSON.stringify(w.pots),pot);assert.equal(JSON.stringify(w.stations[2]),other);
-  assert.equal(i.trash().ok,false);assert.equal(w.discardedCount,1);fill('2');assert.ok(w.stations[1].portion);
+  assert.equal(i.trash().ok,false);assert.equal(w.discardedCount,3);assert.equal(w.servedCount,1);
 });
 
 test('chair and trash targets resolve to their exact IDs at overview and cooking zoom',()=>{

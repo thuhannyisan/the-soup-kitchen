@@ -323,7 +323,7 @@ export class KitchenScene {
     }
     for(const station of FINISHING_STATIONS){
       const p=station.position,portion=this.workspace.stations.find(s=>s.id===station.id)!.portion;
-      if(this.workspace.carriedBowl?.station===station.id){
+      if(this.workspace.isCarryingBowl(station.id)){
         c.lineWidth=1;this.ellipse(p.x,p.y,25,12,'#c7b78655',true);
         this.worldLabel('CARRIED',p.x,p.y+30,9);continue;
       }
