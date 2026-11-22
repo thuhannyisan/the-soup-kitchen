@@ -51,6 +51,7 @@ export class Player {
     const facingX=this.heading.x*50-this.heading.y*36;
     const facingY=this.heading.x*22+this.heading.y*30;
     const heldSide=facingX<0?-1:1;
+    const secondBowl=held?.kind==='bowl'?held.secondPortion:undefined;
     c.save();c.translate(p.x,p.y);
     const oval=(x:number,y:number,rx:number,ry:number,color:string)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();};
     oval(0,1,16,8,'#172a2355');
@@ -65,7 +66,7 @@ export class Player {
     // Plain shirt and apron; this is a replaceable model, not a final character design.
     c.fillStyle='#dbcca6';c.beginPath();c.moveTo(-13,-58);c.quadraticCurveTo(0,-64,13,-58);c.lineTo(14,-28);c.quadraticCurveTo(0,-20,-14,-28);c.closePath();c.fill();
     for(const side of [-1,1]){
-      const y=held&&side===heldSide?-40:-34+side*walk*5;
+      const y=secondBowl||(held&&side===heldSide)?-40:-34+side*walk*5;
       c.strokeStyle='#dbcca6';c.lineWidth=8;c.beginPath();c.moveTo(side*12,-54);c.lineTo(side*17,y);c.stroke();
       oval(side*17,y+3,4,5,'#ba8961');
     }
@@ -76,6 +77,11 @@ export class Player {
     if(facingY>0){oval(facingX>0?5:0,-75,1.2,1.5,'#393d30');oval(facingX>0?9:-5,-75,1.2,1.5,'#393d30');}
     oval(0,-88,12,4,'#e8d9b7');
     if(held&&!hideHeld){c.save();c.translate(heldSide*19,-37);drawHeldItem(c,held,images);c.restore();}
+    if(secondBowl&&!hideHeld){
+      c.save();c.translate(-heldSide*19,-37);
+      drawHeldItem(c,{kind:'bowl',portion:secondBowl},images);
+      c.restore();
+    }
     c.restore();
   }
 }

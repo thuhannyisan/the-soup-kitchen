@@ -15,12 +15,12 @@ The mapping numbers above are internal references. No seat numbers, place-settin
 ## Playing
 
 1. Scoop from a pot with the equipped wall ladle and pour into a finishing bowl. Add any finishing ingredients, then put the ingredient/tool down.
-2. Tap the filled finishing bowl to carry it. Its soup moves into `workspace.carriedBowl`; its reserved prep position shows an outline instead of a duplicate bowl.
-3. Walk beside a chair, or tap the table space directly in front of the chair to walk to its accessible side. Tap again on arrival to place the carried bowl. At distant camera zoom, an additional tap first zooms closer, following the existing equipment behavior.
-4. A placed bowl stays on that exact spot. Attempts to add/replace a bowl fail without changing the original bowl, the next carried bowl or the served count. Other chairs at the same table stay available. Served soup and serving history use independent snapshots.
-5. Carry a mistaken bowl to the metal trash can beside the sink and tap it to discard. Only that bowl is discarded. Its finishing station becomes available for a new bowl. Discarding does not increment bowls served.
+2. Tap up to two filled finishing bowls to carry one in each hand. Their reserved prep positions show outlines while the bowls are being carried.
+3. Walk beside a chair, or tap the table space directly in front of the chair to walk to its accessible side. Tap again on arrival to place the first bowl you picked up. At distant camera zoom, an additional tap first zooms closer, following the existing equipment behavior.
+4. A placed bowl stays on that exact spot. Attempts to add/replace a bowl fail without changing the original bowl, either carried bowl or the served count. Other chairs at the same table stay available. Served soup and serving history use independent snapshots.
+5. Tap the metal trash can beside the sink to discard the first bowl you picked up. Its finishing station becomes available for a new bowl. Discarding does not increment bowls served.
 
-Put down/Escape returns a carried bowl and its original soup to its reserved finishing station. Ingredients, bins and utensils cannot silently replace a held bowl. The sink retains its earlier rinse behavior. Bowl dragging does not deliver across the room; the player must carry it. Buttons remain keyboard accessible and follow pan, zoom and resize.
+Put down or Escape returns all carried bowls with their soup to their reserved finishing stations. Ingredients, bins and utensils cannot silently replace a held bowl. The sink rinses one carried bowl per tap in pickup order. Bowl dragging does not deliver across the room; the player must carry it. Buttons remain keyboard accessible and follow pan, zoom and resize.
 
 ## Verification and limits
 

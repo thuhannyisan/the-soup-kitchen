@@ -157,8 +157,12 @@ export class EquipmentControls {
       if(kind==='tool'){const held=this.interaction.hand?.kind===id;label=`${held?'Return':'Equip'} wall ${id}. Equip first, then tap either pot`;b.classList.toggle('is-held',held);}
       if(kind==='buffer'){const slot=w.buffer.find(s=>s.id===id)!;label=`Prep bin ${id}: ${slot.ingredient?ingredientName(slot.ingredient):'empty'}. Tap to take; double tap or Shift+Enter to place or swap`;}
       if(kind==='station'){
-        const bowl=w.stations.find(s=>s.id===id)!;label=`Clay bowl ${id}: ${w.carriedBowl?.station===id?'being carried':bowl.portion?'filled':'empty'}. ${bowl.portion&&w.selectedIngredient?'Tap to finish with '+ingredientName(w.selectedIngredient):'Pour, finish or pick up'}`;
-        b.classList.toggle('is-held',this.interaction.hand?.kind==='bowl'&&this.interaction.hand.station===id);
+        const bowl=w.stations.find(s=>s.id===id)!,carried=w.isCarryingBowl(id);
+        label=`Clay bowl ${id}: ${carried?'being carried':bowl.portion?'filled':'empty'}.`;
+        if(!carried)label+=bowl.portion&&w.selectedIngredient
+          ?` Tap to finish with ${ingredientName(w.selectedIngredient)}.`
+          :' Pour, finish or pick up.';
+        b.classList.toggle('is-held',carried);
       }
       if(kind==='seat'){
         const spot=SERVING_SPOTS.find(s=>s.id===id)!,place=w.diningSpots.find(s=>s.id===id)!,occupied=!!place.portion;

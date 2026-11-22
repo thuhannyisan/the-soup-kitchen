@@ -36,14 +36,17 @@ test('physical chair spots place once after walking; occupied taps and cancelled
   assert.equal(controls.entries.some(e=>e.kind==='pass'),false);
   assert.equal(controls.entries.filter(e=>e.kind==='seat').length,36);
   w.selectIngredient('carrot');w.addToPot('a');w.selectedIngredient=null;w.ladle();
+  w.selectStation('2');w.ladle();
   scene.player.position=equipmentApproaches('station','1')[0];controls.activate('station','1');
+  scene.player.position=equipmentApproaches('station','2')[0];controls.activate('station','2');
+  controls.refresh();
+  for(const id of ['1','2'])assert.match(button('station',id).title,/being carried/);
   const id='regular-1-n',spot=button('seat',id);
   controls.activate('seat',id);assert.equal(w.servedCount,0);assert.deepEqual(scene.approaches.at(-1),{kind:'seat',id});
   scene.player.position=equipmentApproaches('seat',id)[0];
   fire(spot,'pointerdown');fire(spot,'pointerup');fire(spot,'click');assert.equal(w.servedCount,1);
   controls.refresh();assert.equal(spot.dataset.occupied,'true');assert.match(spot.title,/already in front of this chair/);
-  w.ladle();scene.player.position=equipmentApproaches('station','1')[0];controls.activate('station','1');
-  scene.player.position=equipmentApproaches('seat',id)[0];
+  assert.match(button('station','1').title,/empty/);assert.match(button('station','2').title,/being carried/);
   const before=JSON.stringify(w);fire(spot,'pointerdown');fire(spot,'pointerup');fire(spot,'click');
   assert.equal(JSON.stringify(w),before);assert.equal(interaction.hand.kind,'bowl');
   const free=button('seat','regular-1-s');scene.player.position=equipmentApproaches('seat','regular-1-s')[0];
@@ -94,7 +97,8 @@ test('circular knob movement follows its pointer and does not advance a second t
 
 test('distant clicks, drags and keyboard controls cannot change equipment or open storage',()=>{
   const {w,scene,controls,interaction,button,fire}=setup();scene.player.position={x:18,y:10};
-  w.selectIngredient('onion');w.addToPot('a');interaction.hand={kind:'bowl',station:'1'};
+  w.selectIngredient('onion');w.addToPot('a');w.selectedIngredient=null;
+  w.ladle();assert.ok(w.pickUpBowl('1').ok);
   const before=JSON.stringify(w),hand=JSON.stringify(interaction.hand);
   for(const entry of controls.entries){
     controls.activate(entry.kind,entry.id);
@@ -111,8 +115,12 @@ test('range checks remain active for held items, inventory selection, serving, r
   scene.player.position={x:18,y:10};
   const before=JSON.stringify(w);
   for(const res of [interaction.takeIngredient('carrot'),interaction.turnHeat('a',3),interaction.scoop('a'),interaction.touchBowl('1'),interaction.sink(),interaction.stock('1')])assert.equal(res.ok,false);
-  interaction.hand={kind:'bowl',station:'1'};assert.equal(interaction.deliver().ok,false);assert.equal(JSON.stringify(w),before);
-  scene.player.position=equipmentApproaches('station','1')[0];interaction.hand=null;
+  assert.equal(JSON.stringify(w),before);
+  assert.ok(w.pickUpBowl('1').ok);
+  const carried=JSON.stringify(w);
+  assert.equal(interaction.deliver('counter-chair-1').ok,false);assert.equal(JSON.stringify(w),carried);
+  assert.ok(interaction.putDown().ok);
+  scene.player.position=equipmentApproaches('station','1')[0];
   const bowl=button('station','1'),spot=controls.entries.find(e=>e.kind==='seat').position;
   fire(bowl,'pointerdown');fire(bowl,'pointermove',spot.x,spot.y);fire(bowl,'pointerup',spot.x,spot.y);fire(bowl,'click');
   assert.equal(w.servedCount,0);assert.ok(w.stations[0].portion);assert.equal(interaction.hand,null);

@@ -4,6 +4,7 @@ import {MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS,SERVING_SPOTS} from './Restaur
 
 export type Portion={source:string;items:string[];garnishes:string[];heat:number};
 export type Result={ok:boolean;message:string};
+type CarriedBowl={station:string;portion:Portion};
 const result=(ok:boolean,message:string):Result=>({ok,message});
 export const ingredientName=(id:string|null)=>ingredients.find(i=>i.id===id)?.name||'an ingredient';
 
@@ -13,7 +14,7 @@ export class KitchenWorkspace {
   stations=FINISHING_STATIONS.map(s=>({id:s.id,portion:null as Portion|null}));
   diningSpots=SERVING_SPOTS.map(s=>({id:s.id,customerId:null as string|null,portion:null as Portion|null,servedAt:null as number|null}));
   serviceMinute:()=>number=()=>6*60;
-  carriedBowl:{station:string;portion:Portion}|null=null;
+  carriedBowls:CarriedBowl[]=[];
   buffer=BUFFER_SLOTS.map((s,i)=>({id:s.id,ingredient:([ 'onion','carrot',null,'herbs' ][i]||null) as string|null}));
   selectedPot=MAIN_POTS[0].id;
   selectedStation=FINISHING_STATIONS[0].id;
@@ -34,6 +35,8 @@ export class KitchenWorkspace {
   discardedCount=0;
   get activePot(){return this.pots.find(p=>p.id===this.selectedPot)!}
   get activeStation(){return this.stations.find(s=>s.id===this.selectedStation)!}
+  get carriedBowl():CarriedBowl|null{return this.carriedBowls[0]??null;}
+  isCarryingBowl(id:string){return this.carriedBowls.some(bowl=>bowl.station===id);}
   selectIngredient(id:string){
     if(!ingredients.some(i=>i.id===id))return result(false,'That ingredient is unavailable.');
     if(!this.cupboardReady(id)){const item=ingredients.find(i=>i.id===id)!;return result(false,`Refill this ingredient from ${storageNames[cupboardRefillFrom(item)]||'its reserve storage'} first.`);}
@@ -68,7 +71,7 @@ export class KitchenWorkspace {
   ladle(){
     const p=this.activePot,s=this.activeStation;
     if(!p||!s)return result(false,'Select a pot and a finishing bowl.');
-    if(this.carriedBowl?.station===s.id)return result(false,'This bowl is being carried. Serve, discard or return it first.');
+    if(this.isCarryingBowl(s.id))return result(false,'This bowl is being carried. Serve, discard or return it first.');
     if(s.portion)return result(false,'This bowl is already filled. Complete it or clear it first.');
     if(!p.state.items.length)return result(false,`${p.label} needs at least one ingredient before ladling.`);
     s.portion={source:p.label,items:[...p.state.items],garnishes:[],heat:p.state.heat};
@@ -82,18 +85,27 @@ export class KitchenWorkspace {
     s.portion.garnishes.push(id);return result(true,`${ingredientName(id)} finishes bowl ${s.id}.`);
   }
   pickUpBowl(id:string){
-    if(this.carriedBowl)return result(false,'You are already carrying a bowl.');
+    if(this.carriedBowls.length>=2)return result(false,'Both hands are full. Serve or put down a bowl first.');
     const s=this.stations.find(s=>s.id===id);
     if(!s?.portion)return result(false,'Choose a filled finishing bowl.');
-    this.carriedBowl={station:s.id,portion:s.portion};s.portion=null;
-    return result(true,`Carrying bowl ${id}. Walk to a seated customer, then tap the table in front of them. Use the trash can to discard it.`);
+    this.carriedBowls.push({station:s.id,portion:s.portion});s.portion=null;
+    const [first,second]=this.carriedBowls;
+    return result(true,second
+      ?`Carrying bowls ${first.station} and ${second.station}. Bowl ${first.station} will be served first.`
+      :`Carrying bowl ${id}. Pick up another filled bowl or take this one to a seated customer.`);
   }
-  returnBowl(){
-    const bowl=this.carriedBowl;if(!bowl)return result(false,'No bowl is being carried.');
-    const station=this.stations.find(s=>s.id===bowl.station)!;
-    if(station.portion)return result(false,'The original finishing station is occupied.');
-    station.portion=bowl.portion;this.carriedBowl=null;
-    return result(true,`Bowl ${station.id} returned to its finishing station.`);
+  returnBowls(){
+    const [first,second]=this.carriedBowls;
+    if(!first)return result(false,'No bowl is being carried.');
+    const returns=this.carriedBowls.map(bowl=>({
+      station:this.stations.find(station=>station.id===bowl.station)!,portion:bowl.portion
+    }));
+    if(returns.some(({station})=>station.portion))return result(false,'An original finishing station is occupied.');
+    for(const {station,portion} of returns)station.portion=portion;
+    this.carriedBowls.length=0;
+    return result(true,second
+      ?`Bowls ${first.station} and ${second.station} returned to their finishing stations.`
+      :`Bowl ${first.station} returned to its finishing station.`);
   }
   serve(seatId:string){
     const spot=this.diningSpots.find(s=>s.id===seatId),bowl=this.carriedBowl;
@@ -105,16 +117,23 @@ export class KitchenWorkspace {
     spot.portion=snapshot();
     spot.servedAt=this.serviceMinute();
     this.completed.unshift({number:++this.servedCount,station:bowl.station,seatId,portion:snapshot()});
-    this.completed=this.completed.slice(0,8);this.carriedBowl=null;
-    return result(true,'Bowl placed in front of this chair. This place now has one bowl.');
+    this.completed=this.completed.slice(0,8);this.carriedBowls.shift();
+    const next=this.carriedBowl;
+    return result(true,next
+      ?`Bowl ${bowl.station} served. Still carrying bowl ${next.station}.`
+      :`Bowl ${bowl.station} placed in front of this chair.`);
   }
   discardBowl(){
-    if(!this.carriedBowl)return result(false,'Pick up the unwanted bowl, then bring it to the trash can.');
-    this.carriedBowl=null;this.discardedCount++;
-    return result(true,'Bowl discarded. Its finishing station is ready for a fresh bowl.');
+    const bowl=this.carriedBowls.shift();
+    if(!bowl)return result(false,'Pick up the unwanted bowl, then bring it to the trash can.');
+    this.discardedCount++;
+    const next=this.carriedBowl;
+    return result(true,next
+      ?`Bowl ${bowl.station} discarded. Still carrying bowl ${next.station}.`
+      :`Bowl ${bowl.station} discarded. Its finishing station is ready for a fresh bowl.`);
   }
   clearStation(){
-    if(this.carriedBowl?.station===this.selectedStation)return result(false,'Return the carried bowl before rinsing this station.');
+    if(this.isCarryingBowl(this.selectedStation))return result(false,'Return the carried bowl before rinsing this station.');
     this.activeStation.portion=null;return result(true,`Bowl ${this.selectedStation} cleared and available.`);
   }
 }

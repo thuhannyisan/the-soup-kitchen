@@ -54,15 +54,22 @@ test('live clock uses real elapsed time independently of the animation cap and p
   scene.clock.minutes=10*60;scene.frame(25032);assert.equal(readouts.get('service-phase').textContent,'Lunch rush');assert.equal(readouts.get('open-shop').hidden,true);
 });
 
-test('a carried bowl disappears from prep and a placed bowl renders only at the selected chair',async()=>{
+test('both carried bowls disappear from prep and a placed bowl renders only at the selected chair',async()=>{
   const {scene,calls}=await makeScene(),w=scene.workspace,i=new KitchenInteraction(w),draws=[];
   scene.getCarried=()=>i.carriedItem();scene.drawBowl=(position,portion,scale=1)=>draws.push({position,portion,scale});
   w.selectIngredient('carrot');w.addToPot('a');w.selectedIngredient=null;w.ladle();
-  i.touchBowl('1');scene.drawWorkstations();
-  assert.equal(draws.length,4);assert.ok(!draws.some(d=>d.position===FINISHING_STATIONS[0].position));
+  w.selectStation('2');w.ladle();
+  assert.ok(i.touchBowl('1').ok);assert.ok(i.touchBowl('2').ok);
+  scene.drawWorkstations();
+  assert.equal(draws.length,3);
+  for(const station of FINISHING_STATIONS.slice(0,2)){
+    assert.ok(!draws.some(d=>d.position===station.position));
+  }
   w.diningSpots.find(p=>p.id==='counter-chair-2').customerId='fixture';
   i.deliver('counter-chair-2');draws.length=0;scene.drawWorkstations();
-  assert.equal(draws.length,6);const served=draws.filter(d=>d.portion);
+  assert.equal(draws.length,5);const served=draws.filter(d=>d.portion);
+  assert.ok(draws.some(d=>d.position===FINISHING_STATIONS[0].position&&!d.portion));
+  assert.ok(!draws.some(d=>d.position===FINISHING_STATIONS[1].position));
   assert.equal(served.length,1);assert.equal(served[0].position,SERVING_SPOTS.find(s=>s.id==='counter-chair-2').position);
   assert.deepEqual(served[0].portion.items,['carrot']);
   assert.ok(!calls.some(([method,text])=>method==='fillText'&&/^\d+$/.test(text)),'seat numbers are never drawn');
