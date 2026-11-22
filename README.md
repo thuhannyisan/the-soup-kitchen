@@ -24,7 +24,7 @@ See [seat mapping, controls and verification](docs/chair-serving.md).
 
 Walking remains **4 plan units/second**. The player model visibly carries ingredients, utensils and bowls, replacing the visible in-hand readout.
 
-One ladle and one spatula hang on the kitchen wall beside the pantry and sink. Tap to equip a tool first, then tap either nearby pot to scoop or stir. After pouring into a clay bowl, the empty ladle stays equipped. Put down/Escape returns tools to their hooks. See [held-tool controls and verification](docs/held-wall-tools.md).
+One ladle and one spatula hang on the kitchen wall beside the pantry and sink. Tap to equip a tool first, then tap either nearby pot to scoop or stir. One scoop fills up to two empty clay bowls with the same broth. The empty ladle stays equipped after the second pour. Put down/Escape returns tools to their hooks. See [held-tool controls and verification](docs/held-wall-tools.md).
 
 While stirring, the equipped spatula visibly moves through the selected pot. It renders above both pot graphics and steam, with the hand copy temporarily hidden. When stirring ends, equipment changes or the player walks away, it returns to normal held-item rendering.
 
@@ -91,7 +91,7 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 
 - Touch a physical pantry, fridge or overhead spice cupboard to open its searchable inventory. Take an ingredient, then tap either pot to add it. Tap a stocked prep bin to take its ingredient, or drag the ingredient into a pot or filled bowl.
 - Turn each circular stove knob by dragging around its dial. Tap to cycle Off, Low, Medium and High. Focus a knob and use arrow keys, Home or End for keyboard control. Each burner affects only its own pot.
-- Equip the wall spatula, then tap either pot to stir. Equip the wall ladle, tap either pot to scoop, then tap an empty clay bowl to pour. The ladle carries a snapshot and stays equipped after pouring.
+- Equip the wall spatula, then tap either pot to stir. Equip the wall ladle, tap either pot to scoop, then tap up to two empty clay bowls to pour. Both bowls start with the same broth and can be finished separately.
 - Take an ingredient and tap a filled bowl to add a finish. Put the ingredient down, pick up the bowl, then walk to and tap the clear table space directly in front of a seated customer. Occupied spots reject replacement. Carry an unwanted bowl to the trash can beside the sink and tap to discard.
 - With an ingredient in hand, tap an empty bin to stock it, or double tap a bin to place or swap. Use the sink and then tap a pot, bowl or bin to empty it. Carrying a bowl to the sink rinses only that bowl.
 - Put down or Escape returns the held ingredient/tool. A carried bowl goes back to its original station. Pointer cancellation and losing focus cancel drags without adding ingredients or serving bowls.

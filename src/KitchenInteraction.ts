@@ -5,7 +5,10 @@ import type {HeldItem} from './HeldItems.js';
 
 export const heatNames=['Off','Low','Medium','High'];
 export const BIN_DOUBLE_TAP_MS=350;
-type Hand={kind:'ladle';portion:Portion|null}|{kind:'spatula'}|{kind:'bowl';station:string}|{kind:'rinse'}|null;
+type Hand=
+  |{kind:'ladle';portion:null}
+  |{kind:'ladle';portion:Portion;poursRemaining:1|2}
+  |{kind:'spatula'}|{kind:'bowl';station:string}|{kind:'rinse'}|null;
 const reply=(ok:boolean,message:string):Result=>({ok,message});
 /** Things in the player's hand belong to equipment, never to a remote control panel. */
 export class KitchenInteraction {
@@ -70,8 +73,8 @@ export class KitchenInteraction {
     const w=this.workspace,p=w.pots.find(p=>p.id===id);
     if(!p?.state.items.length)return reply(false,'Add an ingredient to this pot before scooping.');
     w.selectPot(id);w.selectedIngredient=null;
-    this.hand={kind:'ladle',portion:{source:p.label,items:[...p.state.items],garnishes:[],heat:p.state.heat}};
-    return reply(true,`Ladle filled from ${p.label}. Tap an empty clay bowl to pour.`);
+    this.hand={kind:'ladle',portion:{source:p.label,items:[...p.state.items],garnishes:[],heat:p.state.heat},poursRemaining:2};
+    return reply(true,`Ladle filled from ${p.label}. Enough for two clay bowls.`);
   }
   touchBowl(id:string){
     this.cancelBinTap();
@@ -82,8 +85,15 @@ export class KitchenInteraction {
     if(this.hand?.kind==='ladle'){
       if(!this.hand.portion)return reply(false,'The ladle is empty. Tap a pot to scoop first.');
       if(bowl.portion)return reply(false,`Bowl ${id} is full. Pour into an empty bowl.`);
-      const p=this.hand.portion;bowl.portion={...p,items:[...p.items],garnishes:[...p.garnishes]};this.hand={kind:'ladle',portion:null};
-      return reply(true,`Poured ${p.source} into bowl ${id}. Add a finishing ingredient, or pick up the bowl.`);
+      const {portion,poursRemaining}=this.hand;
+      bowl.portion={...portion,items:[...portion.items],garnishes:[...portion.garnishes]};
+      const message=`Poured ${portion.source} into bowl ${id}.`;
+      if(poursRemaining===2){
+        this.hand={kind:'ladle',portion,poursRemaining:1};
+        return reply(true,`${message} One pour left. Tap another empty clay bowl.`);
+      }
+      this.hand={kind:'ladle',portion:null};
+      return reply(true,`${message} The ladle is empty. Scoop again or put it down.`);
     }
     if(this.hand?.kind==='spatula')return reply(false,'Use the spatula on a pot, or put it down to finish a bowl.');
     if(this.hand?.kind==='bowl')return reply(false,'Carry this bowl to an empty seat spot or the trash can, or put it down first.');
@@ -143,7 +153,10 @@ export class KitchenInteraction {
     return this.workspace.selectedIngredient?{kind:'ingredient',id:this.workspace.selectedIngredient}:null;
   }
   describe(){
-    if(this.hand?.kind==='ladle')return this.hand.portion?`Ladle · ${this.hand.portion.source} → empty bowl`:'Empty ladle → tap either pot';
+    if(this.hand?.kind==='ladle'){
+      const ladle=this.hand;
+      return ladle.portion?`Ladle · ${ladle.portion.source} · ${ladle.poursRemaining} ${ladle.poursRemaining===1?'pour':'pours'} left`:'Empty ladle → tap either pot';
+    }
     if(this.hand?.kind==='spatula')return 'Spatula → tap either pot to stir';
     if(this.hand?.kind==='bowl')return `Bowl ${this.hand.station}: carry to an empty seat spot or the trash can`;
     if(this.hand?.kind==='rinse')return 'Rinse → tap a pot, bowl or prep bin';

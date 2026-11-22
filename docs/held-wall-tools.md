@@ -8,7 +8,7 @@ The customer ledge meets the kitchen worktop at y = 7.6 and extends to y = 8.8. 
 
 - A single ladle and a single spatula hang on the west kitchen wall beside the pantry and sink. Tapping a tool equips it without changing any pot. Distant taps walk closer first.
 - With the spatula equipped, tap either nearby pot to stir. The spatula stays equipped and can be used on the other pot.
-- With the ladle equipped, tap either nearby pot to scoop. Walk to an empty clay bowl and tap to pour. The bowl receives a snapshot of that pot, and the now-empty ladle remains equipped. An empty ladle cannot fill a bowl.
+- With the ladle equipped, tap either nearby pot to scoop. Walk to the clay bowls and tap up to two empty bowls to pour. Each receives an independent copy of the same broth. After the second pour the ladle is empty and remains equipped.
 - Put down/Escape returns a tool to its hook. Taking an ingredient switches the hand back to that ingredient. A carried bowl must be put down or served before equipping a tool.
 - Dragging a wall tool does not cook. The old per-pot spoon/ladle action icons have been removed. Circular burner knobs remain per-pot.
 
