@@ -3,29 +3,38 @@ import type {WorldPoint} from './worldTypes.js';
 
 export type PlanRect={x:number;y:number;width:number;depth:number};
 export type PlanProp=PlanRect & {
-  id:string;kind:'table'|'dining-counter'|'chair'|'bench'|'stool'|'counter'|'fridge'|'sink'|'range'|'storage'|'hood'|'heater'|'cupboard'|'trash';
+  id:string;kind:'table'|'dining-counter'|'chair'|'bench'|'stool'|'counter'|'fridge'|'sink'|'range'|'storage'|'hood'|'heater'|'cupboard'|'trash'|'partition';
   height:number;zone:string;solid:boolean;facing?:'north'|'south'|'east'|'west';label?:string;communal?:boolean;
 };
 export type Seat={id:string;tableId:string;position:WorldPoint;approach:WorldPoint;facing:string;capacity:1};
 export function seatSurfaceHeight(kind:PlanProp['kind']){return kind==='bench'?29:kind==='stool'?39:28;}
 
-export const ROOM={width:26,depth:16,wallHeight:145,entrance:{left:11.8,right:14.2}};
-export const INTERIOR_OUTLINE=[
-  planToWorld({x:0,y:0},ROOM.wallHeight),
-  planToWorld({x:ROOM.width,y:0},ROOM.wallHeight),
-  planToWorld({x:ROOM.width,y:0}),
-  planToWorld({x:ROOM.width,y:ROOM.depth}),
-  planToWorld({x:0,y:ROOM.depth}),
-  planToWorld({x:0,y:ROOM.depth},ROOM.wallHeight),
+export const ROOM={left:-14,right:35,top:-18,bottom:25,wallHeight:145,entrance:{left:11.8,right:14.2}};
+export const ROOM_WIDTH=ROOM.right-ROOM.left;
+export const ROOM_DEPTH=ROOM.bottom-ROOM.top;
+const floorCorners=[
+  {x:ROOM.left,y:ROOM.top},{x:ROOM.right,y:ROOM.top},
+  {x:ROOM.right,y:ROOM.bottom},{x:ROOM.left,y:ROOM.bottom},
 ];
-export const WORLD_BOUNDS={x:40,y:0,width:1960,height:1300};
-export const WORLD_SIZE={width:2100,height:1350};
+export const INTERIOR_OUTLINE=[
+  planToWorld(floorCorners[0],ROOM.wallHeight),
+  planToWorld(floorCorners[1],ROOM.wallHeight),
+  ...floorCorners.slice(1).map(p=>planToWorld(p)),
+  planToWorld(floorCorners[3],ROOM.wallHeight),
+];
+const margin=20;
+const worldLeft=Math.min(...INTERIOR_OUTLINE.map(p=>p.x))-margin;
+const worldTop=Math.min(...INTERIOR_OUTLINE.map(p=>p.y))-margin;
+export const WORLD_BOUNDS={x:worldLeft,y:worldTop,
+  width:Math.ceil(Math.max(...INTERIOR_OUTLINE.map(p=>p.x))-worldLeft+margin),
+  height:Math.ceil(Math.max(...INTERIOR_OUTLINE.map(p=>p.y))-worldTop+margin),
+};
 export const NAV_RADIUS=.28;
 export const CUSTOMER_SPACE={x:1.5,y:10.35,width:8.4,depth:.7};
 export const SINGLE_CHAIR_X=[3.6,5.2,6.8,8.4];
 export const zones=[
   {id:'kitchen',label:'KITCHEN',x:0,y:0,width:11,depth:7.6},
-  {id:'entrance',label:'ENTRANCE',x:11.8,y:0,width:2.4,depth:4},
+  {id:'entrance',label:'ENTRANCE',x:11.8,y:ROOM.top,width:2.4,depth:4-ROOM.top},
   {id:'booths',label:'BOOTHS',x:14.5,y:.6,width:11,depth:3.4},
   {id:'communal',label:'COMMUNAL',x:12,y:4.5,width:11,depth:4.5},
   {id:'regular',label:'DINING',x:.7,y:11.1,width:24.6,depth:4.7},
@@ -45,6 +54,8 @@ function seat(id:string,tableId:string,x:number,y:number,facing:'north'|'south'|
 }
 
 // Deeper work area: two generous aisles and an open route into the dining room.
+prop('kitchen-backsplash','partition',5.5,-.15,11,.3,145,'kitchen');
+prop('tool-partition','partition',-.15,2.75,.3,2.6,132,'kitchen');
 prop('fridge','fridge',3.2,1.65,1.5,2.3,132,'kitchen',{label:'COLD'});
 prop('wash','sink',.9,4,1.1,1.4,58,'kitchen');
 prop('trash','trash',.6,5.95,.7,.7,40,'kitchen');
@@ -95,7 +106,7 @@ export const windows=[
   ...[5.8,8.1,10.5].map(at=>({edge:'east',at,span:1.4})),
   ...[2.8,7,11.2,15.4,19.6,23.8].map(at=>({edge:'south',at,span:1.7}))
 ];
-export const anchors={entrance:{x:13,y:.9},pickup:{x:11.4,y:8.2},kitchenPassage:{x:11.15,y:6.1},rangeApproach:{x:6.3,y:3.1},prepApproach:{x:6,y:6.1},pantryApproach:{x:1,y:2.35},bufferApproach:{x:6.7,y:6.1},finishingApproach:{x:5.4,y:6.1},fridgeApproach:{x:3.2,y:3.4},washApproach:{x:2,y:4},storageApproach:{x:9.6,y:3.2}};
+export const anchors={entrance:{x:13,y:ROOM.top+.9},pickup:{x:11.4,y:8.2},kitchenPassage:{x:11.15,y:6.1},rangeApproach:{x:6.3,y:3.1},prepApproach:{x:6,y:6.1},pantryApproach:{x:1,y:2.35},bufferApproach:{x:6.7,y:6.1},finishingApproach:{x:5.4,y:6.1},fridgeApproach:{x:3.2,y:3.4},washApproach:{x:2,y:4},storageApproach:{x:9.6,y:3.2}};
 export const aisle=[anchors.entrance,{x:12,y:4.7},{x:11.6,y:10.7},{x:2,y:10.7}];
 
 // Workstation surfaces and transforms share the same plan as collision geometry.
@@ -120,9 +131,9 @@ export function cookingToWorld(p:WorldPoint,potId='a'):WorldPoint{const t=MAIN_P
 export function worldToCooking(p:WorldPoint,potId='a'):WorldPoint{const t=MAIN_POTS.find(s=>s.id===potId)!.transform;return {x:(p.x-t.x)/t.scale,y:(p.y-t.y)/t.scale}}
 export function footprint(p:PlanRect){return {minX:p.x-p.width/2,maxX:p.x+p.width/2,minY:p.y-p.depth/2,maxY:p.y+p.depth/2}}
 export function isWalkable(p:WorldPoint,radius=NAV_RADIUS){
-  if(p.x<radius||p.x>ROOM.width-radius||p.y<radius||p.y>ROOM.depth-radius)return false;
+  if(p.x<ROOM.left+radius||p.x>ROOM.right-radius||p.y<ROOM.top+radius||p.y>ROOM.bottom-radius)return false;
   return !props.some(o=>{if(!o.solid)return false;const b=footprint(o);return p.x>b.minX-radius&&p.x<b.maxX+radius&&p.y>b.minY-radius&&p.y<b.maxY+radius});
 }
 export const restaurantLayout={room:ROOM,zones,props,seats,windows,anchors,aisle,
   entrance:planToWorld(anchors.entrance),pickup:planToWorld(anchors.pickup),kitchenPassage:planToWorld(anchors.kitchenPassage),
-  floor:[{x:0,y:0},{x:ROOM.width,y:0},{x:ROOM.width,y:ROOM.depth},{x:0,y:ROOM.depth}].map(p=>planToWorld(p))};
+  floor:floorCorners.map(p=>planToWorld(p))};
