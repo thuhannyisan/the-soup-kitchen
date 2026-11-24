@@ -1,10 +1,12 @@
 import type {WorldPoint} from './worldTypes.js';
-import {INTERIOR_OUTLINE,WORLD_BOUNDS} from './RestaurantLayout.js';
+import {INTERIOR_OUTLINE,ROOM} from './RestaurantLayout.js';
 import {ISO} from './IsoGeometry.js';
 
 const [wallCorner,,right,,left]=INTERIOR_OUTLINE;
 const leftSlope=ISO.v.y/ISO.v.x;
 const rightSlope=ISO.u.y/ISO.u.x;
+const slopeDifference=rightSlope-leftSlope;
+const edgeInset=2;
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
 const kitchenCenter={x:785,y:330};
 
@@ -21,13 +23,24 @@ export class WorldCamera {
 
   resize(width:number,height:number){
     const first=this.width===0;
-    const oldCenter=this.screenToWorld({x:this.width/2,y:this.height/2});
+    const oldCenter=this.screenToWorld({x:this.width/2,y:this.centerY});
     this.width=width;this.height=height;
     this.insetX=Math.min(width*.06,28);
     this.topInset=Math.min(height*.14,62);
     this.bottomInset=Math.min(height*.22,width<420?124:82);
-    this.minZoom=Math.max(.01,Math.min(this.usableWidth/WORLD_BOUNDS.width,this.usableHeight/WORLD_BOUNDS.height));
-    this.maxZoom=Math.max(2.6,this.minZoom*2.8);
+    const halfWidth=width/2+edgeInset,halfHeight=height-this.centerY+edgeInset;
+    const south=halfHeight+rightSlope*halfWidth;
+    const east=halfHeight-leftSlope*halfWidth;
+    const wall=ROOM.wallHeight;
+    // Leave some panning room at wide zoom. The front corners stay covered
+    // while the viewport center can move as far back as the rear walls.
+    const fit=Math.max(
+      south/(wall+(wallCorner.x-left.x)*slopeDifference),
+      east/(wall+(right.x-wallCorner.x)*slopeDifference),
+      (south+east)/(2*wall+(right.x-left.x)*slopeDifference),
+    );
+    this.minZoom=fit*1.25;
+    this.maxZoom=Math.max(2.6,this.minZoom*1.5);
     if(first)this.view='kitchen';
     if(this.view==='overview')this.overview(true);
     else if(this.view==='kitchen')this.kitchen(true);
@@ -43,14 +56,17 @@ export class WorldCamera {
 
   private limits(zoom:number,x:number,y:number):WorldPoint{
     const cx=this.width/2,cy=this.centerY;
-    const b=WORLD_BOUNDS;
-    // A room dimension that fits stays centered. Otherwise, keep panning near the room.
-    const halfW=Math.min(this.usableWidth/(2*zoom),b.width/2);
-    const halfH=Math.min(this.usableHeight/(2*zoom),b.height/2);
-    const worldX=clamp((cx-x)/zoom,Math.max(left.x,b.x+halfW),Math.min(right.x,b.x+b.width-halfW));
+    const halfWidth=(cx+edgeInset)/zoom;
+    const belowCenter=(this.height-cy+edgeInset)/zoom;
+    // The two bottom corners determine whether either front cutaway is visible.
+    const south=belowCenter+rightSlope*halfWidth;
+    const east=belowCenter-leftSlope*halfWidth;
+    const minX=left.x+Math.max(0,(south-ROOM.wallHeight)/slopeDifference);
+    const maxX=right.x-Math.max(0,(east-ROOM.wallHeight)/slopeDifference);
+    const worldX=clamp((cx-x)/zoom,minX,maxX);
     const wallTop=wallCorner.y+Math.max(leftSlope*(worldX-wallCorner.x),rightSlope*(worldX-wallCorner.x));
-    const bottom=Math.min(left.y+rightSlope*(worldX-left.x),right.y+leftSlope*(worldX-right.x));
-    const worldY=clamp((cy-y)/zoom,Math.max(wallTop,b.y+halfH),Math.min(bottom,b.y+b.height-halfH));
+    const bottom=Math.min(left.y+rightSlope*(worldX-left.x)-south,right.y+leftSlope*(worldX-right.x)-east);
+    const worldY=clamp((cy-y)/zoom,wallTop,bottom);
     return {x:cx-worldX*zoom,y:cy-worldY*zoom};
   }
 
@@ -67,20 +83,19 @@ export class WorldCamera {
   }
   overview(immediate=false){
     this.view='overview';
-    const b=WORLD_BOUNDS;
-    this.focus({x:b.x+b.width/2,y:b.y+b.height/2},this.minZoom,immediate);
+    this.focus({x:1200,y:600},this.minZoom,immediate);
   }
   kitchen(immediate=false){
     this.view='kitchen';
-    const zoom=clamp(Math.min(this.usableWidth/720,this.usableHeight/520),.55,1.1);
-    this.focus(kitchenCenter,zoom,immediate);
+    const zoom=Math.max(this.minZoom*1.1,clamp(Math.min(this.usableWidth/720,this.usableHeight/520),.55,1.1));
+    this.focus(this.width<600?{x:850,y:kitchenCenter.y}:kitchenCenter,zoom,immediate);
   }
   stop(){this.targetZoom=this.zoom;this.targetX=this.offsetX;this.targetY=this.offsetY}
-  pan(dx:number,dy:number){this.view=this.zoom===this.minZoom?'overview':'free';this.target(this.zoom,this.offsetX+dx,this.offsetY+dy,true)}
+  pan(dx:number,dy:number){this.view='free';this.target(this.zoom,this.offsetX+dx,this.offsetY+dy,true)}
   zoomAt(factor:number,screen:WorldPoint,immediate=false){
     const anchor=this.screenToWorld(screen);
     const z=Math.max(this.minZoom,Math.min(this.maxZoom,(immediate?this.zoom:this.targetZoom)*factor));
-    this.view=z===this.minZoom?'overview':'free';
+    this.view='free';
     this.target(z,screen.x-anchor.x*z,screen.y-anchor.y*z,immediate);
   }
   update(seconds:number,reducedMotion=false){
