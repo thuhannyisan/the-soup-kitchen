@@ -1,6 +1,7 @@
-import {planToWorld} from './IsoGeometry.js';
+import {planToWorld,worldToPlan} from './IsoGeometry.js';
 import {ROOM,INTERIOR_OUTLINE,props,windows,zones,seats,anchors,footprint,aisle,WORLD_SIZE,seatSurfaceHeight} from './RestaurantLayout.js';
 import type {PlanProp,PlanRect} from './RestaurantLayout.js';
+import type {WorldPoint} from './worldTypes.js';
 export {WORLD_BOUNDS,WORLD_SIZE,restaurantLayout} from './RestaurantLayout.js';
 
 /** Simple placeholders rendered from the same plan-space footprints used by navigation checks. */
@@ -27,6 +28,21 @@ export class Restaurant {
   }
   label(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,text:string,x:number,y:number,z=0){
     const p=planToWorld({x,y},z);c.fillStyle='#d8c8a5';c.font='12px Georgia';c.textAlign='center';c.fillText(text,p.x,p.y);c.textAlign='start';
+  }
+  drawFrontBackdrop(c:CanvasRenderingContext2D,topLeft:WorldPoint,bottomRight:WorldPoint){
+    const {width,depth}=ROOM;
+    // The farthest visible plan X is at the screen's bottom-right, and plan Y
+    // is farthest at the bottom-left. Extend only forward of the cutaway edges.
+    const east=Math.max(width,worldToPlan(bottomRight).x)+1;
+    const south=Math.max(depth,worldToPlan({x:topLeft.x,y:bottomRight.y}).y)+1;
+    const foreground=[
+      {x:0,y:depth},{x:width,y:depth},{x:width,y:0},{x:east,y:0},
+      {x:east,y:south},{x:0,y:south},
+    ];
+    c.save();
+    c.globalCompositeOperation='destination-over';
+    this.polygon(c,foreground.map(p=>planToWorld(p)),'#656d55');
+    c.restore();
   }
   draw(c:CanvasRenderingContext2D,actor?:{position:{x:number;y:number};draw:()=>void;drawRoute:()=>void},guests:{position:{x:number;y:number};draw:()=>void;seatId?:string}[]=[]){
     if(typeof OffscreenCanvas!=='undefined'){

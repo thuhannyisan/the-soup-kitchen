@@ -522,6 +522,7 @@ export class KitchenScene {
       this.worldLabel(pot.label+(this.workspace.selectedPot===pot.id?' •':''),pot.position.x,pot.position.y+87,13);
     }
     this.renderingPot=null;this.drawWorkstations();this.drawStirringSpatula(time);this.drawHeldIngredient();this.drawPour(time);
+    this.restaurant.drawFrontBackdrop(c,this.camera.screenToWorld({x:0,y:0}),this.camera.screenToWorld({x:this.width,y:this.height}));
     this.onFrame?.();
     const readout=document.getElementById('zoom-readout');
     if(readout){const text=`${Math.round(this.zoom*100)}%`;if(readout.textContent!==text)readout.textContent=text}
