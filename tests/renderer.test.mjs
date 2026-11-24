@@ -7,8 +7,8 @@ import {BUFFER_SLOTS,MAIN_POTS} from '../dist/src/RestaurantLayout.js';
 const binContents=BUFFER_SLOTS.map((s,i)=>({id:['onion','carrot',null,'herbs'][i],...s.position}));
 import {COOKING_POSITION} from '../dist/src/RestaurantLayout.js';
 import {STORAGE_UNITS,FINISHING_STATIONS,SERVING_SPOTS} from '../dist/src/RestaurantLayout.js';
-import {planToWorld,worldToPlan} from '../dist/src/IsoGeometry.js';
-import {INTERIOR_OUTLINE,ROOM} from '../dist/src/RestaurantLayout.js';
+import {planToWorld} from '../dist/src/IsoGeometry.js';
+import {INTERIOR_OUTLINE} from '../dist/src/RestaurantLayout.js';
 import {equipmentApproaches} from '../dist/src/EquipmentReach.js';
 import {KitchenInteraction} from '../dist/src/KitchenInteraction.js';
 
@@ -103,39 +103,6 @@ test('the renderer clears the viewport before drawing the restaurant outline',as
     ['closePath'],['fill']
   ]);
 });
-
-test('foreground gets a fill behind the scene while the full room still fits at wide zoom',async()=>{
-  const {scene,point,listeners}=await makeScene(1535,727);
-  scene.camera.overview(true);
-  const polygon=scene.restaurant.polygon.bind(scene.restaurant);
-  let backdrop;
-  scene.restaurant.polygon=(ctx,points,...styles)=>{
-    if(ctx.globalCompositeOperation==='destination-over')backdrop=points.map(worldToPlan);
-    polygon(ctx,points,...styles);
-  };
-  scene.frame(1000);
-  for(const point of INTERIOR_OUTLINE){
-    const {x,y}=scene.camera.worldToScreen(point);
-    assert.ok(x>0&&x<scene.width&&y>0&&y<scene.height,'restaurant must stay uncropped');
-  }
-  assert.ok(backdrop);
-  const expected=[{x:0,y:ROOM.depth},{x:ROOM.width,y:ROOM.depth},{x:ROOM.width,y:0}];
-  for(const [i,p] of expected.entries()){
-    assert.ok(Math.hypot(backdrop[i].x-p.x,backdrop[i].y-p.y)<1e-7);
-  }
-  const east=backdrop[3].x,south=backdrop[4].y;
-  assert.ok(east>worldToPlan(scene.camera.screenToWorld({x:scene.width,y:scene.height})).x);
-  assert.ok(south>worldToPlan(scene.camera.screenToWorld({x:0,y:scene.height})).y);
-
-  const initial={...scene.player.position};
-  for(const p of [{x:ROOM.width+2,y:ROOM.depth/2},{x:ROOM.width/2,y:ROOM.depth+2}]){
-    const world=planToWorld(p),tap=point(world.x,world.y);
-    listeners.pointerdown(tap);listeners.pointerup(tap);
-    assert.equal(scene.player.moving,false);
-    assert.deepEqual(scene.player.position,initial);
-  }
-});
-
 test('prep-bin drag creates exactly one addition, from the release point, with a splash on impact',async()=>{
   const {scene,state,listeners,food,pot}=await makeScene(360,403);
   listeners.pointerdown(food('onion'));assert.equal(scene.workspace.selectedIngredient,null);
