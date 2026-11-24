@@ -65,8 +65,6 @@ export class KitchenScene {
   pourEffect:{from:Point;to:Point;start:number}|null=null;
   stirAction:{potId:string;start:number;until:number}|null=null;
   get zoom(){return this.camera.zoom}
-  get offsetX(){return this.camera.offsetX}
-  get offsetY(){return this.camera.offsetY}
   width = 0; height = 0; dpr = 1;
   time = 0; last = 0;
   reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -511,7 +509,7 @@ export class KitchenScene {
     const c=this.ctx;
     c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;
     c.clearRect(0,0,this.canvas.width/this.dpr,this.canvas.height/this.dpr);
-    c.translate(this.offsetX,this.offsetY);c.scale(this.zoom,this.zoom);
+    this.camera.apply(c);
     this.restaurant.draw(c,{position:this.player.position,draw:()=>this.player.draw(c,this.reducedMotion,this.getCarried(),this.images,!!stirPose),drawRoute:()=>{this.player.drawRoute(c);this.drawWallTools();}},this.customers.visibleGuests.map(g=>({position:g.position,seatId:['sitting','seated','ready-to-leave','standing'].includes(g.phase)?g.seat.id:undefined,draw:()=>this.customers.draw(c,g,this.reducedMotion)})));
     if(this.showGeometry)this.restaurant.drawGeometry(c);
     for(const pot of MAIN_POTS){
