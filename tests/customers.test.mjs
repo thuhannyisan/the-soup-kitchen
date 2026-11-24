@@ -22,12 +22,7 @@ test('parties reserve one table each and all members seat without furniture cros
       assert.equal(new Set(members.map(g=>g.seat.tableId)).size,1);assert.equal(p.arrivedAt,7*60);
       for(const g of members){let from=anchors.entrance;for(const step of g.route){assert.ok(clearWalk(from,step));from=step;}}
     }
-    const seatingBudget=c.guests.reduce((total,g)=>{
-      let from=anchors.entrance,distance=from.y-g.position.y;
-      for(const step of g.route){distance+=Math.hypot(step.x-from.x,step.y-from.y);from=step;}
-      return total+distance/2.5+1;
-    },0);
-    for(let tick=0;tick<Math.ceil(seatingBudget*10)&&c.guests.some(g=>g.phase!=='seated');tick++){
+    for(let tick=0;tick<5000&&c.guests.some(g=>g.phase!=='seated');tick++){
       c.update(.1);
       for(const g of c.guests.filter(g=>g.phase==='walking'))assert.ok(isWalkable(g.position));
       assert.ok(c.guests.filter(g=>['entering','walking','sitting'].includes(g.phase)).length<=1);

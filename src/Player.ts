@@ -1,4 +1,4 @@
-import {Navigation,clearWalk} from './Navigation.js';
+import {Navigation} from './Navigation.js';
 import {planToWorld} from './IsoGeometry.js';
 import {drawHeldItem} from './HeldItems.js';
 import type {HeldItem} from './HeldItems.js';
@@ -27,18 +27,14 @@ export class Player {
   }
   update(seconds:number){
     if(!Number.isFinite(seconds)||seconds<=0)return;
-    const frameStart=this.position;
     let remaining=Math.min(seconds,.1)*this.speed;
     while(remaining>0&&this.route.length){
       const next=this.route[0],dx=next.x-this.position.x,dy=next.y-this.position.y,distance=Math.hypot(dx,dy);
       if(distance<1e-8){this.route.shift();continue;}
-      const step=Math.min(distance,remaining),heading={x:dx/distance,y:dy/distance};
-      const position=step===distance?{...next}:{x:this.position.x+heading.x*step,y:this.position.y+heading.y*step};
-      // Finish this frame at a turn if the next step would cut across furniture.
-      if(this.position!==frameStart&&!clearWalk(frameStart,position))break;
-      this.heading=heading;this.position=position;
+      const step=Math.min(distance,remaining);this.heading={x:dx/distance,y:dy/distance};
+      this.position={x:this.position.x+this.heading.x*step,y:this.position.y+this.heading.y*step};
       this.stride+=step*7;remaining-=step;
-      if(step===distance)this.route.shift();
+      if(step===distance){this.position={...next};this.route.shift();}
     }
     if(!this.route.length)this.destination=null;
   }
