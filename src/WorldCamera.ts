@@ -1,5 +1,6 @@
 import type {WorldPoint, WorldBounds} from './worldTypes.js';
-import {KITCHEN_VIEW} from './RestaurantLayout.js';
+import {KITCHEN_VIEW,ROOM} from './RestaurantLayout.js';
+import {planToWorld,worldToPlan} from './IsoGeometry.js';
 
 /** One camera transform for every object, effect and hit region in the restaurant. */
 export class WorldCamera {
@@ -30,8 +31,13 @@ export class WorldCamera {
     const b=this.bounds,pad=24,top=90,bottom=80;
     const maxX=pad-b.x*zoom,minX=this.width-pad-(b.x+b.width)*zoom;
     const maxY=top-b.y*zoom,minY=this.height-bottom-(b.y+b.height)*zoom;
-    return {x:minX>maxX?(minX+maxX)/2:Math.max(minX,Math.min(maxX,x)),
-      y:minY>maxY?(minY+maxY)/2:Math.max(minY,Math.min(maxY,y))};
+    const offsetX=minX>maxX?(minX+maxX)/2:Math.max(minX,Math.min(maxX,x));
+    const offsetY=minY>maxY?(minY+maxY)/2:Math.max(minY,Math.min(maxY,y));
+    const centerX=this.width/2,centerY=this.height/2;
+    // The rectangular world bounds also contain empty corners outside the isometric floor.
+    const center=worldToPlan({x:(centerX-offsetX)/zoom,y:(centerY-offsetY)/zoom});
+    const roomCenter=planToWorld({x:Math.max(0,Math.min(ROOM.width,center.x)),y:Math.max(0,Math.min(ROOM.depth,center.y))});
+    return {x:centerX-roomCenter.x*zoom,y:centerY-roomCenter.y*zoom};
   }
 
   private target(zoom:number,x:number,y:number,immediate=false){
