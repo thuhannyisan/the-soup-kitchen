@@ -13,7 +13,8 @@ export class WorldCamera {
   width=0; height=0;
   zoom=1; offsetX=0; offsetY=0;
   targetZoom=1; targetX=0; targetY=0;
-  minZoom=.2; maxZoom=1.65;
+  readonly minZoom=.9;
+  maxZoom=1.65;
   private insetX=0;
   private topInset=0;
   private bottomInset=0;
@@ -26,7 +27,6 @@ export class WorldCamera {
     this.insetX=Math.min(width*.06,28);
     this.topInset=Math.min(height*.14,62);
     this.bottomInset=Math.min(height*.22,width<420?124:82);
-    this.minZoom=Math.max(.01,Math.min(this.usableWidth/WORLD_BOUNDS.width,this.usableHeight/WORLD_BOUNDS.height));
     this.maxZoom=Math.max(2.6,this.minZoom*2.8);
     if(first)this.view='kitchen';
     if(this.view==='overview')this.overview(true);
