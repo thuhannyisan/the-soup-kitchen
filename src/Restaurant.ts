@@ -83,7 +83,8 @@ export class Restaurant {
     for(let y=0;y<=ROOM.depth;y+=1)this.line(c,{x:0,y},{x:ROOM.width,y},0,'#243d2a33',1);
     // Full rear walls, low cutaway near walls. Entrance is a real gap in the north wall.
     this.box(c,{x:5.9,y:-.15,width:11.8,depth:.3},ROOM.wallHeight,'#7f8b70','#465c4c');
-    this.box(c,{x:20.1,y:-.15,width:11.8,depth:.3},ROOM.wallHeight,'#7f8b70','#465c4c');
+    const rightWallWidth=ROOM.width-ROOM.entrance.right;
+    this.box(c,{x:ROOM.entrance.right+rightWallWidth/2,y:-.15,width:rightWallWidth,depth:.3},ROOM.wallHeight,'#7f8b70','#465c4c');
     this.box(c,{x:-.15,y:ROOM.depth/2,width:.3,depth:ROOM.depth},ROOM.wallHeight,'#7f8b70','#50634e');
     for(const w of windows){
       const near=w.edge==='east'||w.edge==='south';

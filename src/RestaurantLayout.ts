@@ -9,7 +9,7 @@ export type PlanProp=PlanRect & {
 export type Seat={id:string;tableId:string;position:WorldPoint;approach:WorldPoint;facing:string;capacity:1};
 export function seatSurfaceHeight(kind:PlanProp['kind']){return kind==='bench'?29:kind==='stool'?39:28;}
 
-export const ROOM={width:26,depth:16,wallHeight:145,entrance:{left:11.8,right:14.2}};
+export const ROOM={width:27.75,depth:17.0625,wallHeight:145,entrance:{left:11.8,right:14.2}};
 export const INTERIOR_OUTLINE=[
   planToWorld({x:0,y:0},ROOM.wallHeight),
   planToWorld({x:ROOM.width,y:0},ROOM.wallHeight),
@@ -18,8 +18,10 @@ export const INTERIOR_OUTLINE=[
   planToWorld({x:0,y:ROOM.depth}),
   planToWorld({x:0,y:ROOM.depth},ROOM.wallHeight),
 ];
-export const WORLD_BOUNDS={x:40,y:0,width:1960,height:1300};
-export const WORLD_SIZE={width:2100,height:1350};
+const [,,rightCorner,frontCorner,leftCorner]=INTERIOR_OUTLINE;
+export const WORLD_BOUNDS={x:leftCorner.x-34,y:0,
+  width:Math.ceil(rightCorner.x-leftCorner.x+84),height:Math.ceil(frontCorner.y+68)};
+export const WORLD_SIZE={width:Math.ceil(WORLD_BOUNDS.x+WORLD_BOUNDS.width+100),height:WORLD_BOUNDS.height+50};
 export const NAV_RADIUS=.28;
 export const CUSTOMER_SPACE={x:1.5,y:10.35,width:8.4,depth:.7};
 export const SINGLE_CHAIR_X=[3.6,5.2,6.8,8.4];
