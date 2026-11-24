@@ -1,7 +1,6 @@
-import {ISO,planToWorld,worldToPlan} from './IsoGeometry.js';
-import {ROOM,props,windows,zones,seats,anchors,footprint,aisle,WORLD_SIZE,seatSurfaceHeight} from './RestaurantLayout.js';
+import {planToWorld} from './IsoGeometry.js';
+import {ROOM,INTERIOR_OUTLINE,props,windows,zones,seats,anchors,footprint,aisle,WORLD_SIZE,seatSurfaceHeight} from './RestaurantLayout.js';
 import type {PlanProp,PlanRect} from './RestaurantLayout.js';
-import type {WorldPoint} from './worldTypes.js';
 export {WORLD_BOUNDS,WORLD_SIZE,restaurantLayout} from './RestaurantLayout.js';
 
 /** Simple placeholders rendered from the same plan-space footprints used by navigation checks. */
@@ -28,35 +27,6 @@ export class Restaurant {
   }
   label(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,text:string,x:number,y:number,z=0){
     const p=planToWorld({x,y},z);c.fillStyle='#d8c8a5';c.font='12px Georgia';c.textAlign='center';c.fillText(text,p.x,p.y);c.textAlign='start';
-  }
-  drawSurroundings(c:CanvasRenderingContext2D,topLeft:WorldPoint,bottomRight:WorldPoint){
-    const corners=[topLeft,{x:bottomRight.x,y:topLeft.y},bottomRight,{x:topLeft.x,y:bottomRight.y}].map(worldToPlan);
-    // Cover the screen in plan space so the paving stays fixed as the camera moves.
-    const tileWidth=2.6,tileDepth=1.6;
-    const left=Math.floor(Math.min(...corners.map(p=>p.x))/tileWidth)*tileWidth;
-    const right=Math.ceil(Math.max(...corners.map(p=>p.x))/tileWidth)*tileWidth;
-    const firstRow=Math.floor(Math.min(...corners.map(p=>p.y))/tileDepth);
-    const lastRow=Math.ceil(Math.max(...corners.map(p=>p.y))/tileDepth);
-
-    c.save();
-    c.transform(ISO.u.x,ISO.u.y,ISO.v.x,ISO.v.y,ISO.origin.x,ISO.origin.y);
-    c.fillStyle='#78796a';
-    c.fillRect(left,firstRow*tileDepth,right-left,(lastRow-firstRow)*tileDepth);
-    c.strokeStyle='#4d524562';c.lineWidth=.025;c.beginPath();
-    for(let row=firstRow;row<lastRow;row++){
-      const y=row*tileDepth;
-      c.moveTo(left,y);c.lineTo(right,y);
-      for(let x=left+(row%2===0?0:tileWidth/2);x<right;x+=tileWidth){
-        c.moveTo(x,y);c.lineTo(x,y+tileDepth);
-      }
-    }
-    c.stroke();c.restore();
-
-    const surround={x:ROOM.width/2,y:ROOM.depth/2,width:ROOM.width+1.8,depth:ROOM.depth+1.8};
-    this.rect(c,{...surround,x:surround.x+.35,y:surround.y+.4},0,'#292d2450');
-    this.rect(c,surround,0,'#99937d','#b8b098');
-    const entranceWidth=ROOM.entrance.right-ROOM.entrance.left;
-    this.rect(c,{x:ROOM.entrance.left+entranceWidth/2,y:-1.45,width:entranceWidth+.5,depth:2.9},0,'#aaa28b','#c4baa1');
   }
   draw(c:CanvasRenderingContext2D,actor?:{position:{x:number;y:number};draw:()=>void;drawRoute:()=>void},guests:{position:{x:number;y:number};draw:()=>void;seatId?:string}[]=[]){
     if(typeof OffscreenCanvas!=='undefined'){
@@ -105,6 +75,8 @@ export class Restaurant {
       const layer=this.layers.get(prop.id)!;c.drawImage(layer.image,layer.x,layer.y);
   }
   drawStatic(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,includeProps=true){
+    // The wall backing closes the view behind the door and covers the floor/wall seams.
+    this.polygon(c,INTERIOR_OUTLINE,'#465c4c');
     this.rect(c,{x:ROOM.width/2,y:ROOM.depth/2,width:ROOM.width,depth:ROOM.depth},0,'#777e63','#b4aa80');
     this.rect(c,{x:5.5,y:3.8,width:11,depth:7.6},.1,'#636f5c');
     for(let x=0;x<=ROOM.width;x+=1)this.line(c,{x,y:0},{x,y:ROOM.depth},0,'#cad0a622',1);

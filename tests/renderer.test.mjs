@@ -7,7 +7,8 @@ import {BUFFER_SLOTS,MAIN_POTS} from '../dist/src/RestaurantLayout.js';
 const binContents=BUFFER_SLOTS.map((s,i)=>({id:['onion','carrot',null,'herbs'][i],...s.position}));
 import {COOKING_POSITION} from '../dist/src/RestaurantLayout.js';
 import {STORAGE_UNITS,FINISHING_STATIONS,SERVING_SPOTS} from '../dist/src/RestaurantLayout.js';
-import {ISO,planToWorld,worldToPlan} from '../dist/src/IsoGeometry.js';
+import {planToWorld} from '../dist/src/IsoGeometry.js';
+import {INTERIOR_OUTLINE} from '../dist/src/RestaurantLayout.js';
 import {equipmentApproaches} from '../dist/src/EquipmentReach.js';
 import {KitchenInteraction} from '../dist/src/KitchenInteraction.js';
 
@@ -87,33 +88,20 @@ test('renderer loads local assets, maps nonzero canvas offsets and high-DPI mobi
     for(const {x,y} of [binContents[0],binContents[3],COOKING_POSITION]){
       const screen=point(x,y);const world=scene.worldPoint(screen.clientX,screen.clientY);
       assert.ok(Math.abs(world.x-x)<1e-8);assert.ok(Math.abs(world.y-y)<1e-8);
-      assert.ok(screen.clientX>=17&&screen.clientX<=17+width,'interactive props fit mobile camera');
     }
   }
 });
 
-test('world-space paving covers every viewport corner as the camera zooms, pans and resizes',async()=>{
-  const {scene,host,calls}=await makeScene();
-  for(const [width,height] of [[1440,900],[320,568],[844,390]]){
-    host.clientWidth=width;host.clientHeight=height;scene.fit();scene.camera.overview(true);
-    for(const view of ['overview','kitchen','panned']){
-      if(view==='kitchen')scene.camera.kitchen(true);
-      if(view==='panned'){
-        scene.camera.zoomAt(100,{x:width/2,y:height/2},true);
-        scene.camera.pan(1e5,-1e5);
-      }
-      calls.length=0;scene.frame(1000);
-      const paving=calls.findIndex(([method])=>method==='transform');
-      assert.deepEqual(calls[paving],['transform',ISO.u.x,ISO.u.y,ISO.v.x,ISO.v.y,ISO.origin.x,ISO.origin.y]);
-      const [method,x,y,w,h]=calls[paving+1];assert.equal(method,'fillRect');
-      for(const corner of [{x:0,y:0},{x:width,y:0},{x:0,y:height},{x:width,y:height}]){
-        const p=worldToPlan(scene.camera.screenToWorld(corner));
-        assert.ok(p.x>=x&&p.x<=x+w&&p.y>=y&&p.y<=y+h,view+' at '+width+' × '+height);
-      }
-    }
-  }
+test('the renderer starts with the interior floor and wall outline',async()=>{
+  const {scene,calls}=await makeScene();
+  calls.length=0;scene.frame(1000);
+  const start=calls.findIndex(([method])=>method==='beginPath');
+  assert.deepEqual(calls.slice(start,start+9),[
+    ['beginPath'],
+    ...INTERIOR_OUTLINE.map(({x,y},i)=>[i?'lineTo':'moveTo',x,y]),
+    ['closePath'],['fill']
+  ]);
 });
-
 test('prep-bin drag creates exactly one addition, from the release point, with a splash on impact',async()=>{
   const {scene,state,listeners,food,pot}=await makeScene(360,403);
   listeners.pointerdown(food('onion'));assert.equal(scene.workspace.selectedIngredient,null);

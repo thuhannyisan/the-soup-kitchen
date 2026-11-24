@@ -188,7 +188,7 @@ export class EquipmentControls {
       const nearby=s.canUseEquipment(e.kind,e.id);
       e.button.dataset.nearby=String(nearby);
       e.button.setAttribute('aria-description',nearby?'Within reach. Ready to use.':'Out of reach. Activate to walk closer, then tap again to use.');
-      e.button.hidden=p.x<0||p.x>s.width||p.y<90||p.y>s.height-(s.width<356?166:120)||(s.zoom<.5&&e.kind==='knob');
+      e.button.hidden=p.x<0||p.x>s.width||p.y<0||p.y>s.height||(s.zoom<.5&&e.kind==='knob');
     }
   }
 }
