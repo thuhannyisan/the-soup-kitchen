@@ -115,7 +115,7 @@ test('prep-bin drag creates exactly one addition, from the release point, with a
   scene.frame(1800);assert.equal(scene.splashes.length,0);
 });
 
-test('wheel and on-screen zoom-out reach the full-room view',async()=>{
+test('wheel and on-screen zoom-out reach 95 percent',async()=>{
   const {scene,listeners,readouts}=await makeScene(1535,727);
   scene.reducedMotion=true;
   const initialZoom=scene.zoom;
@@ -124,7 +124,8 @@ test('wheel and on-screen zoom-out reach the full-room view',async()=>{
   scene.frame(1000);
   const wideZoom=scene.zoom;
   assert.equal(wideZoom,scene.camera.minZoom);
-  assert.ok(wideZoom<initialZoom*.5);
+  assert.ok(wideZoom<initialZoom);
+  assert.equal(wideZoom,.95);
   assert.equal(readouts.get('zoom-readout').textContent,`${Math.round(wideZoom*100)}%`);
   scene.camera.kitchen(true);
   for(let i=0;i<15;i++)scene.zoomBy(1/1.25);

@@ -1,7 +1,7 @@
 import {planToWorld} from './IsoGeometry.js';
-import {ROOM,INTERIOR_OUTLINE,props,windows,zones,seats,anchors,footprint,aisle,WORLD_SIZE,seatSurfaceHeight} from './RestaurantLayout.js';
+import {ROOM,ROOM_WIDTH,ROOM_DEPTH,INTERIOR_OUTLINE,props,windows,zones,seats,anchors,footprint,aisle,WORLD_BOUNDS,seatSurfaceHeight} from './RestaurantLayout.js';
 import type {PlanProp,PlanRect} from './RestaurantLayout.js';
-export {WORLD_BOUNDS,WORLD_SIZE,restaurantLayout} from './RestaurantLayout.js';
+export {WORLD_BOUNDS,restaurantLayout} from './RestaurantLayout.js';
 
 /** Simple placeholders rendered from the same plan-space footprints used by navigation checks. */
 export class Restaurant {
@@ -30,8 +30,12 @@ export class Restaurant {
   }
   draw(c:CanvasRenderingContext2D,actor?:{position:{x:number;y:number};draw:()=>void;drawRoute:()=>void},guests:{position:{x:number;y:number};draw:()=>void;seatId?:string}[]=[]){
     if(typeof OffscreenCanvas!=='undefined'){
-      if(!this.cache){this.cache=new OffscreenCanvas(WORLD_SIZE.width,WORLD_SIZE.height);this.drawStatic(this.cache.getContext('2d')!,false)}
-      c.drawImage(this.cache,0,0);
+      const {x,y,width,height}=WORLD_BOUNDS;
+      if(!this.cache){
+        this.cache=new OffscreenCanvas(width,height);
+        const ctx=this.cache.getContext('2d')!;ctx.translate(-x,-y);this.drawStatic(ctx,false);
+      }
+      c.drawImage(this.cache,x,y);
     }else this.drawStatic(c,false);
     actor?.drawRoute();
     // Compare plan axes, not an object's distant corner: a wide stove must not
@@ -77,34 +81,37 @@ export class Restaurant {
   drawStatic(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,includeProps=true){
     // The wall backing closes the view behind the door and covers the floor/wall seams.
     this.polygon(c,INTERIOR_OUTLINE,'#465c4c');
-    this.rect(c,{x:ROOM.width/2,y:ROOM.depth/2,width:ROOM.width,depth:ROOM.depth},0,'#777e63','#b4aa80');
+    const {left,right,top,bottom,wallHeight,entrance}=ROOM;
+    this.rect(c,{x:left+ROOM_WIDTH/2,y:top+ROOM_DEPTH/2,width:ROOM_WIDTH,depth:ROOM_DEPTH},0,'#777e63','#b4aa80');
     this.rect(c,{x:5.5,y:3.8,width:11,depth:7.6},.1,'#636f5c');
-    for(let x=0;x<=ROOM.width;x+=1)this.line(c,{x,y:0},{x,y:ROOM.depth},0,'#cad0a622',1);
-    for(let y=0;y<=ROOM.depth;y+=1)this.line(c,{x:0,y},{x:ROOM.width,y},0,'#243d2a33',1);
-    // Full rear walls, low cutaway near walls. Entrance is a real gap in the north wall.
-    this.box(c,{x:5.9,y:-.15,width:11.8,depth:.3},ROOM.wallHeight,'#7f8b70','#465c4c');
-    this.box(c,{x:20.1,y:-.15,width:11.8,depth:.3},ROOM.wallHeight,'#7f8b70','#465c4c');
-    this.box(c,{x:-.15,y:ROOM.depth/2,width:.3,depth:ROOM.depth},ROOM.wallHeight,'#7f8b70','#50634e');
+    this.rect(c,{x:13,y:top/2,width:2.4,depth:-top},.1,'#737960');
+    for(let x=left;x<=right;x++)this.line(c,{x,y:top},{x,y:bottom},0,'#cad0a622',1);
+    for(let y=top;y<=bottom;y++)this.line(c,{x:left,y},{x:right,y},0,'#243d2a33',1);
+    // The north wall has a gap for the entrance. The south and east are cutaways.
+    this.box(c,{x:(left+entrance.left)/2,y:top-.15,width:entrance.left-left,depth:.3},wallHeight,'#7f8b70','#465c4c');
+    this.box(c,{x:(entrance.right+right)/2,y:top-.15,width:right-entrance.right,depth:.3},wallHeight,'#7f8b70','#465c4c');
+    this.box(c,{x:left-.15,y:top+ROOM_DEPTH/2,width:.3,depth:ROOM_DEPTH},wallHeight,'#7f8b70','#50634e');
     for(const w of windows){
       const near=w.edge==='east'||w.edge==='south';
-      const a=w.edge==='north'?{x:w.at-w.span/2,y:0}:w.edge==='west'?{x:0,y:w.at-w.span/2}:w.edge==='south'?{x:w.at-w.span/2,y:ROOM.depth}:{x:ROOM.width,y:w.at-w.span/2};
+      const a=w.edge==='north'?{x:w.at-w.span/2,y:top}:w.edge==='west'?{x:left,y:w.at-w.span/2}:w.edge==='south'?{x:w.at-w.span/2,y:bottom}:{x:right,y:w.at-w.span/2};
       const b=w.edge==='north'||w.edge==='south'?{x:a.x+w.span,y:a.y}:{x:a.x,y:a.y+w.span};
       this.polygon(c,[planToWorld(a,near?9:57),planToWorld(b,near?9:57),planToWorld(b,near?40:118),planToWorld(a,near?40:118)],'#a5b69b','#d7ceb0');
       const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
       const p=planToWorld(mid,near?10:58),q=planToWorld(mid,near?39:117);c.strokeStyle='#66775b';c.lineWidth=3;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke();
     }
-    this.rect(c,{x:13,y:.45,width:2.2,depth:.8},.3,'#b9b591');
-    for(const x of [11.8,14.2])this.box(c,{x,y:0,width:.16,depth:.3},150,'#afa37e','#697a5d');
+    this.rect(c,{x:13,y:top+.45,width:2.2,depth:.8},.3,'#b9b591');
+    for(const x of [entrance.left,entrance.right])this.box(c,{x,y:top,width:.16,depth:.3},150,'#afa37e','#697a5d');
     // A simple open door leaf, deliberately not a closed-door collision obstacle.
-    this.box(c,{x:11.95,y:.8,width:.15,depth:1.6},121,'#a39571','#758465');
-    this.label(c,'ENTRANCE',13,1.3);
+    this.box(c,{x:entrance.left+.15,y:top+.8,width:.15,depth:1.6},121,'#a39571','#758465');
+    this.label(c,'ENTRANCE',13,top+1.3);
     this.label(c,'KITCHEN ACCESS',11.5,6.1);
     if(includeProps)for(const p of this.sortedProps)this.drawProp(c,p);
-    this.line(c,{x:0,y:ROOM.depth},{x:ROOM.width,y:ROOM.depth},4,'#b3a781',6);this.line(c,{x:ROOM.width,y:0},{x:ROOM.width,y:ROOM.depth},4,'#b3a781',6);
-    this.label(c,'DINING',12.8,ROOM.depth-.25);
+    this.line(c,{x:left,y:bottom},{x:right,y:bottom},4,'#b3a781',6);this.line(c,{x:right,y:top},{x:right,y:bottom},4,'#b3a781',6);
+    this.label(c,'DINING',12.8,16);
   }
   drawProp(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,p:PlanProp){
     const r:PlanRect={x:p.x,y:p.y,width:p.width,depth:p.depth};
+    if(p.kind==='partition'){this.box(c,r,p.height,'#7f8b70','#50634e');return;}
     if(p.kind==='cupboard'){
       this.box(c,r,p.height,'#b8a17a','#786648',140);
       const f=footprint(p);this.line(c,{x:p.x,y:f.maxY},{x:p.x,y:f.maxY},165,'#e4ce9b',5);

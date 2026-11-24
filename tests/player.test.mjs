@@ -18,7 +18,7 @@ test('every open floor cell belongs to one connected restaurant, with all seat a
   for(const [name,p] of [
     ...Object.entries(anchors),...seats.map(s=>[s.id,s.approach]),
     ...FINISHING_STATIONS.map(s=>['bowl '+s.id,s.approach]),...BUFFER_SLOTS.map(s=>['bin '+s.id,s.approach]),
-    ['far dining corner',{x:25.5,y:ROOM.depth-.5}],['far booth corner',{x:25.5,y:.5}],['left dining corner',{x:.5,y:ROOM.depth-.5}]
+    ['expanded southeast corner',{x:ROOM.right-.5,y:ROOM.bottom-.5}],['expanded northeast corner',{x:ROOM.right-.5,y:ROOM.top+.5}],['expanded northwest corner',{x:ROOM.left+.5,y:ROOM.top+.5}]
   ]){const route=navigation.path(spawn,p);assertSafe(route);assert.deepEqual(route.at(-1),p,name);}
 });
 
@@ -34,14 +34,14 @@ test('routes detour around counters, the range and dining tables without cutting
 test('blocked destinations resolve to nearby floor; outside and invalid taps are rejected',()=>{
   const edge={x:5,y:6.7},route=navigation.path(spawn,edge);assertSafe(route);
   const actual=route.at(-1);assert.ok(isWalkable(actual));assert.ok(Math.hypot(actual.x-edge.x,actual.y-edge.y)<=1.1);
-  for(const p of [{x:-1,y:2},{x:ROOM.width+1,y:2},{x:2,y:ROOM.depth+1},{x:NaN,y:2},{x:Infinity,y:2}])assert.equal(navigation.path(spawn,p),null);
+  for(const p of [{x:ROOM.left-1,y:2},{x:ROOM.right+1,y:2},{x:2,y:ROOM.bottom+1},{x:NaN,y:2},{x:Infinity,y:2}])assert.equal(navigation.path(spawn,p),null);
 });
 
 test('player stays collision-free for a complete restaurant crossing and accepts a new destination mid-walk',()=>{
-  const player=new Player();assert.ok(player.moveTo({x:25.5,y:ROOM.depth-.5}));
+  const player=new Player();assert.ok(player.moveTo({x:25.5,y:ROOM.bottom-.5}));
   for(let i=0;i<60;i++)player.update(1/60);
   assert.notDeepEqual(player.position,spawn);assert.ok(player.moving);
-  const before={...player.position};assert.equal(player.moveTo({x:-1,y:1}),false);assert.deepEqual(player.position,before);assert.ok(player.moving);
+  const before={...player.position};assert.equal(player.moveTo({x:ROOM.left-1,y:1}),false);assert.deepEqual(player.position,before);assert.ok(player.moving);
   const target={x:6.3,y:3.1};assert.ok(player.moveTo(target));
   for(let i=0;i<3000&&player.moving;i++){
     const previous={...player.position};player.update(1/60);
