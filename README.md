@@ -96,7 +96,7 @@ The build writes a modular static site in `dist/` and the single-file `Kitchen-0
 - With an ingredient in hand, tap an empty bin to stock it, or double tap a bin to place or swap. Use the sink and then tap a pot, bowl or bin to empty it. The sink rinses one carried bowl per tap in pickup order.
 - Put down or Escape returns the held ingredient/tool. Carried bowls go back to their original stations. Pointer cancellation and losing focus cancel drags without adding ingredients or serving bowls.
 - Tap empty floor to walk around the restaurant. Drag empty floor to pan. Wheel or pinch to zoom. Player returns the camera to your character. Camera buttons offer alternatives. The initial view is near the kitchen; small screens keep a usable cooking distance and can pan to equipment at the edges. At distant zoom, tap equipment to move closer before using it.
-- Tab through equipment and storage, then press Enter or Space to activate buttons. With the canvas focused, use the arrow keys to pan, +/− to zoom, and 0 to open the widest restaurant view. The camera tilts toward overhead as you zoom out. Refresh resets this unsaved prototype.
+- Tab through equipment and storage, then press Enter or Space to activate buttons. With the canvas focused, use the arrow keys to pan, +/− to zoom, and 0 to fit the whole restaurant. Refresh resets this unsaved prototype.
 
 ## Source organization
 

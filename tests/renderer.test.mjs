@@ -34,10 +34,7 @@ async function makeScene(width=1200,height=690){
   const state=workspace.activePot.state;
   const select=state.select.bind(state);state.select=id=>{select(id);workspace.selectIngredient(id)};
   await new Promise(resolve=>setImmediate(resolve));
-  const point=(x,y,pointerId=1)=>{
-    const screen=scene.camera.worldToScreen({x,y});
-    return {clientX:17+screen.x,clientY:23+screen.y,pointerId,pointerType:'touch',button:0};
-  };
+  const point=(x,y,pointerId=1)=>({clientX:17+scene.offsetX+x*scene.zoom,clientY:23+scene.offsetY+y*scene.zoom,pointerId,pointerType:'touch',button:0});
   const food=(id,pid=1)=>{const p=binContents.find(p=>p.id===id);return point(p.x,p.y,pid)};
   const pot=(pid=1)=>point(COOKING_POSITION.x,COOKING_POSITION.y,pid);
   return {scene,state,canvas,host,listeners,calls,events,point,food,pot,documentListeners,readouts};
@@ -118,7 +115,7 @@ test('prep-bin drag creates exactly one addition, from the release point, with a
   scene.frame(1800);assert.equal(scene.splashes.length,0);
 });
 
-test('wheel and on-screen zoom-out reach 95 percent',async()=>{
+test('wheel and on-screen zoom-out reach the full-room view',async()=>{
   const {scene,listeners,readouts}=await makeScene(1535,727);
   scene.reducedMotion=true;
   const initialZoom=scene.zoom;
@@ -127,8 +124,7 @@ test('wheel and on-screen zoom-out reach 95 percent',async()=>{
   scene.frame(1000);
   const wideZoom=scene.zoom;
   assert.equal(wideZoom,scene.camera.minZoom);
-  assert.ok(wideZoom<initialZoom);
-  assert.equal(wideZoom,.95);
+  assert.ok(wideZoom<initialZoom*.5);
   assert.equal(readouts.get('zoom-readout').textContent,`${Math.round(wideZoom*100)}%`);
   scene.camera.kitchen(true);
   for(let i=0;i<15;i++)scene.zoomBy(1/1.25);
@@ -153,11 +149,11 @@ test('reset in mid-flight clears all effects and restores the fresh broth',async
 
 test('floor pans and pinch zoom never cook, and kitchen drops work after moving the camera',async()=>{
   const {scene,state,listeners,point,food,pot}=await makeScene(360,486);
-  const before=scene.camera.worldToScreen({x:0,y:0}).x;
+  const before=scene.offsetX;
   const down=point(1300,900);listeners.pointerdown(down);
   listeners.pointermove({...down,clientX:down.clientX+35,clientY:down.clientY-10});
   listeners.pointerup({...down,clientX:down.clientX+35,clientY:down.clientY-10});
-  assert.notEqual(scene.camera.worldToScreen({x:0,y:0}).x,before);assert.equal(state.items.length,0);
+  assert.notEqual(scene.offsetX,before);assert.equal(state.items.length,0);
   const zoom=scene.zoom;
   listeners.pointerdown(point(1300,900,1));listeners.pointerdown(point(1380,900,2));
   listeners.pointermove(point(1430,900,2));assert.ok(scene.zoom>zoom);
@@ -193,11 +189,11 @@ test('drops, heat, stirring and reset remain independent on both burners',async(
 });
 test('physical storage and bowls select without panning or adding ingredients',async()=>{
   const {scene,listeners,point}=await makeScene();const w=scene.workspace;
-  const offset=scene.camera.worldToScreen({x:0,y:0}).x;
+  const offset=scene.offsetX;
   for(const unit of STORAGE_UNITS){scene.player.position=equipmentApproaches('storage',unit.id)[0];const p=point(unit.position.x,unit.position.y);listeners.pointerdown(p);listeners.pointerup(p);assert.equal(w.openStorage,unit.id)}
   scene.player.position=equipmentApproaches('station','5')[0];
   const s=FINISHING_STATIONS[4],p=point(s.position.x,s.position.y);listeners.pointerdown(p);listeners.pointerup(p);
-  assert.equal(w.selectedStation,'5');assert.equal(scene.camera.worldToScreen({x:0,y:0}).x,offset);assert.equal(w.activePot.state.items.length,0);
+  assert.equal(w.selectedStation,'5');assert.equal(scene.offsetX,offset);assert.equal(w.activePot.state.items.length,0);
   scene.externalDrag=true;listeners.pointerdown(point(1300,900));assert.equal(scene.gesture.active,null);
 });
 
