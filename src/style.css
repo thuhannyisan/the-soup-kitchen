@@ -10,7 +10,7 @@ main {
   height: 100dvh;
 }
 .stage, #game {position:absolute;inset:0}
-.stage {overflow:hidden;background:#293127}
+.stage {overflow:hidden;background:radial-gradient(ellipse at center,#4b5449,#384237)}
 
 .game-header, .game-hud {
   position: absolute;
