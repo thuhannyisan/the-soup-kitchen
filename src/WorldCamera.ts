@@ -1,13 +1,12 @@
 import type {WorldPoint} from './worldTypes.js';
-import {INTERIOR_OUTLINE,MAIN_POTS,ROOM} from './RestaurantLayout.js';
-import {ISO,planToWorld} from './IsoGeometry.js';
+import {INTERIOR_OUTLINE,WORLD_BOUNDS} from './RestaurantLayout.js';
+import {ISO} from './IsoGeometry.js';
 
 const [wallCorner,,right,,left]=INTERIOR_OUTLINE;
 const leftSlope=ISO.v.y/ISO.v.x;
 const rightSlope=ISO.u.y/ISO.u.x;
-const slopeDifference=rightSlope-leftSlope;
-const edgeInset=2;
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
+const kitchenCenter={x:785,y:330};
 
 /** One camera transform for every object, effect and hit region in the restaurant. */
 export class WorldCamera {
@@ -15,21 +14,19 @@ export class WorldCamera {
   zoom=1; offsetX=0; offsetY=0;
   targetZoom=1; targetX=0; targetY=0;
   minZoom=.2; maxZoom=1.65;
+  private insetX=0;
+  private topInset=0;
+  private bottomInset=0;
   view:'overview'|'kitchen'|'free'='overview';
 
   resize(width:number,height:number){
     const first=this.width===0;
     const oldCenter=this.screenToWorld({x:this.width/2,y:this.height/2});
     this.width=width;this.height=height;
-    const w=width+2*edgeInset,h=height+2*edgeInset;
-    const span=right.x-left.x,wall=ROOM.wallHeight;
-    // Fit the screen inside the interior outline in both diagonal axes, plus the vertical sides.
-    this.minZoom=Math.max(
-      w/span,
-      (h+w*rightSlope)/(wall-ROOM.depth*ISO.v.x*slopeDifference),
-      (h-w*leftSlope)/(wall+ROOM.width*ISO.u.x*slopeDifference),
-      (2*h+w*slopeDifference)/(2*wall+span*slopeDifference),
-    );
+    this.insetX=Math.min(width*.06,28);
+    this.topInset=Math.min(height*.14,62);
+    this.bottomInset=Math.min(height*.22,width<420?124:82);
+    this.minZoom=Math.max(.01,Math.min(this.usableWidth/WORLD_BOUNDS.width,this.usableHeight/WORLD_BOUNDS.height));
     this.maxZoom=Math.max(2.6,this.minZoom*2.8);
     if(first)this.view='kitchen';
     if(this.view==='overview')this.overview(true);
@@ -40,16 +37,20 @@ export class WorldCamera {
   screenToWorld(p:WorldPoint):WorldPoint{return {x:(p.x-this.offsetX)/this.zoom,y:(p.y-this.offsetY)/this.zoom}}
   worldToScreen(p:WorldPoint):WorldPoint{return {x:p.x*this.zoom+this.offsetX,y:p.y*this.zoom+this.offsetY}}
 
+  private get usableWidth(){return this.width-2*this.insetX}
+  private get usableHeight(){return this.height-this.topInset-this.bottomInset}
+  private get centerY(){return this.topInset+this.usableHeight/2}
+
   private limits(zoom:number,x:number,y:number):WorldPoint{
-    const cx=this.width/2,cy=this.height/2;
-    const halfW=(cx+edgeInset)/zoom,halfH=(cy+edgeInset)/zoom;
-    // The left and right corners of the room are only one wall tall.
-    const sideInset=Math.max(0,(2*halfH-ROOM.wallHeight)/slopeDifference);
-    const worldX=clamp((cx-x)/zoom,left.x+halfW+sideInset,right.x-halfW-sideInset);
-    const x0=worldX-halfW,x1=worldX+halfW;
-    const top=wallCorner.y+Math.max(leftSlope*(x0-wallCorner.x),rightSlope*(x1-wallCorner.x));
-    const bottom=Math.min(left.y+rightSlope*(x0-left.x),right.y+leftSlope*(x1-right.x));
-    const worldY=clamp((cy-y)/zoom,top+halfH,bottom-halfH);
+    const cx=this.width/2,cy=this.centerY;
+    const b=WORLD_BOUNDS;
+    // A room dimension that fits stays centered. Otherwise, keep panning near the room.
+    const halfW=Math.min(this.usableWidth/(2*zoom),b.width/2);
+    const halfH=Math.min(this.usableHeight/(2*zoom),b.height/2);
+    const worldX=clamp((cx-x)/zoom,Math.max(left.x,b.x+halfW),Math.min(right.x,b.x+b.width-halfW));
+    const wallTop=wallCorner.y+Math.max(leftSlope*(worldX-wallCorner.x),rightSlope*(worldX-wallCorner.x));
+    const bottom=Math.min(left.y+rightSlope*(worldX-left.x),right.y+leftSlope*(worldX-right.x));
+    const worldY=clamp((cy-y)/zoom,Math.max(wallTop,b.y+halfH),Math.min(bottom,b.y+b.height-halfH));
     return {x:cx-worldX*zoom,y:cy-worldY*zoom};
   }
 
@@ -62,43 +63,31 @@ export class WorldCamera {
 
   focus(p:WorldPoint,zoom:number,immediate=false){
     const z=Math.max(this.minZoom,Math.min(this.maxZoom,zoom));
-    this.target(z,this.width/2-p.x*z,this.height/2-p.y*z,immediate);
+    this.target(z,this.width/2-p.x*z,this.centerY-p.y*z,immediate);
   }
   overview(immediate=false){
     this.view='overview';
-    this.focus(planToWorld({x:ROOM.width/2,y:ROOM.depth/2}),this.minZoom,immediate);
+    const b=WORLD_BOUNDS;
+    this.focus({x:b.x+b.width/2,y:b.y+b.height/2},this.minZoom,immediate);
   }
   kitchen(immediate=false){
     this.view='kitchen';
-    const pot=MAIN_POTS[0].position;
-    const narrow=this.width<=500;
-    const short=this.height<500;
-    const potTop=narrow?(short?82:104):(short?48:72);
-    // Keep the first pot above the prep area, with more room to its left for the bins.
-    const desiredPotX=this.width*(narrow?.78:.8);
-    const wallTop=wallCorner.y+rightSlope*(pot.x-wallCorner.x);
-    const clearance=potTop+edgeInset*(1+rightSlope)+(this.width-desiredPotX)*rightSlope;
-    const wallSpanPerHeight=1/rightSlope-1/leftSlope;
-    // On wide screens the opposite wall can also cross the top of the view.
-    const bothWalls=(potTop+edgeInset+(this.width+2*edgeInset)/wallSpanPerHeight)/(pot.y-wallCorner.y);
-    const zoom=clamp(Math.max(clearance/(pot.y-wallTop),bothWalls),this.minZoom,this.maxZoom);
-    const leftAtTop=wallCorner.x+(pot.y-(potTop+edgeInset)/zoom-wallCorner.y)/leftSlope;
-    const potX=Math.min(desiredPotX,(pot.x-leftAtTop)*zoom-edgeInset);
-    const x=pot.x+(this.width/2-potX)/zoom;
-    this.focus({x,y:pot.y+(this.height/2-potTop)/zoom},zoom,immediate);
+    const zoom=clamp(Math.min(this.usableWidth/720,this.usableHeight/520),.55,1.1);
+    this.focus(kitchenCenter,zoom,immediate);
   }
   stop(){this.targetZoom=this.zoom;this.targetX=this.offsetX;this.targetY=this.offsetY}
-  pan(dx:number,dy:number){this.view='free';this.target(this.zoom,this.offsetX+dx,this.offsetY+dy,true)}
+  pan(dx:number,dy:number){this.view=this.zoom===this.minZoom?'overview':'free';this.target(this.zoom,this.offsetX+dx,this.offsetY+dy,true)}
   zoomAt(factor:number,screen:WorldPoint,immediate=false){
-    this.view='free';const anchor=this.screenToWorld(screen);
+    const anchor=this.screenToWorld(screen);
     const z=Math.max(this.minZoom,Math.min(this.maxZoom,(immediate?this.zoom:this.targetZoom)*factor));
+    this.view=z===this.minZoom?'overview':'free';
     this.target(z,screen.x-anchor.x*z,screen.y-anchor.y*z,immediate);
   }
   update(seconds:number,reducedMotion=false){
     const t=reducedMotion?1:1-Math.exp(-Math.min(seconds,.1)*15);
     this.zoom+=(this.targetZoom-this.zoom)*t;
     this.offsetX+=(this.targetX-this.offsetX)*t;this.offsetY+=(this.targetY-this.offsetY)*t;
-    // Intermediate transforms must also remain inside the room boundaries.
+    // Keep the room in reach throughout animated pans and zooms.
     const p=this.limits(this.zoom,this.offsetX,this.offsetY);this.offsetX=p.x;this.offsetY=p.y;
   }
 }

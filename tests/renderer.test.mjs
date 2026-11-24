@@ -92,10 +92,11 @@ test('renderer loads local assets, maps nonzero canvas offsets and high-DPI mobi
   }
 });
 
-test('the renderer starts with the interior floor and wall outline',async()=>{
+test('the renderer clears the viewport before drawing the restaurant outline',async()=>{
   const {scene,calls}=await makeScene();
   calls.length=0;scene.frame(1000);
   const start=calls.findIndex(([method])=>method==='beginPath');
+  assert.deepEqual(calls[1],['clearRect',0,0,scene.width,scene.height]);
   assert.deepEqual(calls.slice(start,start+9),[
     ['beginPath'],
     ...INTERIOR_OUTLINE.map(({x,y},i)=>[i?'lineTo':'moveTo',x,y]),
@@ -112,6 +113,23 @@ test('prep-bin drag creates exactly one addition, from the release point, with a
   scene.frame(600);assert.equal(scene.particles.length,1);assert.equal(scene.drops.length,0);assert.equal(scene.splashes.length,1);
   scene.stir();scene.frame(700);assert.ok(scene.stirUntil>scene.time);
   scene.frame(1800);assert.equal(scene.splashes.length,0);
+});
+
+test('wheel and on-screen zoom-out reach the full-room view',async()=>{
+  const {scene,listeners,readouts}=await makeScene(1535,727);
+  scene.reducedMotion=true;
+  const initialZoom=scene.zoom;
+  const wheel={clientX:900,clientY:440,deltaY:100,deltaMode:0,preventDefault(){}};
+  for(let i=0;i<15;i++)listeners.wheel(wheel);
+  scene.frame(1000);
+  const wideZoom=scene.zoom;
+  assert.equal(wideZoom,scene.camera.minZoom);
+  assert.ok(wideZoom<initialZoom*.5);
+  assert.equal(readouts.get('zoom-readout').textContent,`${Math.round(wideZoom*100)}%`);
+  scene.camera.kitchen(true);
+  for(let i=0;i<15;i++)scene.zoomBy(1/1.25);
+  scene.frame(1016);
+  assert.equal(scene.zoom,wideZoom);
 });
 
 test('tap selects, off-target release and cancellation do not cook, secondary pointer is ignored',async()=>{
