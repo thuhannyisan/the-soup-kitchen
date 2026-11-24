@@ -1,21 +1,15 @@
-import {ROOM,ROOM_WIDTH,ROOM_DEPTH,NAV_RADIUS,props,footprint,isWalkable} from './RestaurantLayout.js';
+import {ROOM,NAV_RADIUS,props,footprint,isWalkable} from './RestaurantLayout.js';
 import type {WorldPoint} from './worldTypes.js';
 
 export const NAV_STEP=.2;
 const navDistance=(a:WorldPoint,b:WorldPoint)=>Math.hypot(a.x-b.x,a.y-b.y);
-const solidFootprints=props.filter(p=>p.solid).map(footprint);
-const neighbors=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 
 /** Exact segment/expanded-footprint checks keep shortcuts and diagonal steps off furniture. */
 export function clearWalk(a:WorldPoint,b:WorldPoint){
-  return isWalkable(a)&&isWalkable(b)&&clearSegment(a,b);
-}
-
-function clearSegment(a:WorldPoint,b:WorldPoint){
-  const minX=Math.min(a.x,b.x),maxX=Math.max(a.x,b.x),minY=Math.min(a.y,b.y),maxY=Math.max(a.y,b.y);
-  for(const box of solidFootprints){
-    if(maxX<box.minX-NAV_RADIUS||minX>box.maxX+NAV_RADIUS||maxY<box.minY-NAV_RADIUS||minY>box.maxY+NAV_RADIUS)continue;
-    let enter=0,leave=1;
+  if(!isWalkable(a)||!isWalkable(b))return false;
+  for(const prop of props){
+    if(!prop.solid)continue;
+    const box=footprint(prop);let enter=0,leave=1;
     for(const [origin,delta,min,max] of [
       [a.x,b.x-a.x,box.minX-NAV_RADIUS+1e-8,box.maxX+NAV_RADIUS-1e-8],
       [a.y,b.y-a.y,box.minY-NAV_RADIUS+1e-8,box.maxY+NAV_RADIUS-1e-8]
@@ -30,8 +24,8 @@ function clearSegment(a:WorldPoint,b:WorldPoint){
 
 /** A small reusable navigation grid covers the entire restaurant, including the kitchen. */
 export class Navigation {
-  cols=Math.ceil(ROOM_WIDTH/NAV_STEP);
-  rows=Math.ceil(ROOM_DEPTH/NAV_STEP);
+  cols=Math.ceil(ROOM.width/NAV_STEP);
+  rows=Math.ceil(ROOM.depth/NAV_STEP);
   points:WorldPoint[]=[];
   edges:number[][]=[];
   reachable=new Set<number>();
@@ -39,15 +33,15 @@ export class Navigation {
   constructor(spawn:WorldPoint){
     const open=new Uint8Array(this.cols*this.rows);
     for(let y=0;y<this.rows;y++)for(let x=0;x<this.cols;x++){
-      const index=y*this.cols+x,p={x:ROOM.left+(x+.5)*NAV_STEP,y:ROOM.top+(y+.5)*NAV_STEP};
+      const index=y*this.cols+x,p={x:(x+.5)*NAV_STEP,y:(y+.5)*NAV_STEP};
       this.points[index]=p;if(isWalkable(p))open[index]=1;
     }
     for(let i=0;i<open.length;i++){
       this.edges[i]=[];if(!open[i])continue;
       const x=i%this.cols,y=Math.floor(i/this.cols);
-      for(const [dx,dy] of neighbors){
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
         const nx=x+dx,ny=y+dy,n=ny*this.cols+nx;
-        if(nx>=0&&nx<this.cols&&ny>=0&&ny<this.rows&&open[n]&&clearSegment(this.points[i],this.points[n]))this.edges[i].push(n);
+        if(nx>=0&&nx<this.cols&&ny>=0&&ny<this.rows&&open[n]&&clearWalk(this.points[i],this.points[n]))this.edges[i].push(n);
       }
     }
     const start=this.nearest(spawn,.65,false);if(start===null)throw new Error('Player spawn has no walkable floor.');
@@ -57,12 +51,7 @@ export class Navigation {
 
   nearest(p:WorldPoint,limit:number,connected=true,visible=false){
     let best:number|null=null,distance=limit;
-    const left=Math.max(0,Math.floor((p.x-limit-ROOM.left)/NAV_STEP));
-    const right=Math.min(this.cols-1,Math.floor((p.x+limit-ROOM.left)/NAV_STEP));
-    const top=Math.max(0,Math.floor((p.y-limit-ROOM.top)/NAV_STEP));
-    const bottom=Math.min(this.rows-1,Math.floor((p.y+limit-ROOM.top)/NAV_STEP));
-    for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
-      const i=y*this.cols+x;
+    for(let i=0;i<this.points.length;i++){
       if(connected?!this.reachable.has(i):!isWalkable(this.points[i]))continue;
       const d=navDistance(p,this.points[i]);
       if(d<=distance&&(!visible||clearWalk(p,this.points[i]))){best=i;distance=d;}
@@ -71,7 +60,7 @@ export class Navigation {
   }
 
   path(from:WorldPoint,requested:WorldPoint):WorldPoint[]|null {
-    if(!Number.isFinite(requested.x)||!Number.isFinite(requested.y)||requested.x<ROOM.left||requested.y<ROOM.top||requested.x>ROOM.right||requested.y>ROOM.bottom)return null;
+    if(!Number.isFinite(requested.x)||!Number.isFinite(requested.y)||requested.x<0||requested.y<0||requested.x>ROOM.width||requested.y>ROOM.depth)return null;
     const exact=isWalkable(requested);
     // A tap on an obstacle edge resolves to nearby reachable floor, never across the room.
     const goal=this.nearest(requested,exact ? .45 : 1.1,true,exact);

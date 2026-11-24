@@ -1,50 +1,49 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {WorldCamera} from '../dist/src/WorldCamera.js';
-import {INTERIOR_OUTLINE,MAIN_POTS,WALL_TOOLS,STORAGE_UNITS,BUFFER_SLOTS,FINISHING_STATIONS,SERVING_SPOTS,TRASH_CAN,restaurantLayout} from '../dist/src/RestaurantLayout.js';
+import {INTERIOR_OUTLINE,WORLD_BOUNDS,MAIN_POTS,WALL_TOOLS,STORAGE_UNITS,BUFFER_SLOTS,FINISHING_STATIONS,SERVING_SPOTS,TRASH_CAN,restaurantLayout} from '../dist/src/RestaurantLayout.js';
 import {planToWorld} from '../dist/src/IsoGeometry.js';
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
 const sizes=[[1920,1080],[1535,727],[1440,900],[360,486],[320,568],[390,844],[844,390]];
-function assertInterior(camera){
-  for(const x of [0,camera.width])for(const y of [0,camera.height]){
-    const p=camera.screenToWorld({x,y});
-    for(const [i,a] of INTERIOR_OUTLINE.entries()){
-      const b=INTERIOR_OUTLINE[(i+1)%INTERIOR_OUTLINE.length];
-      assert.ok((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x)>0,`viewport corner ${x},${y} crossed edge ${i}`);
-    }
+function assertWholeRestaurant(camera){
+  const {x,y,width,height}=WORLD_BOUNDS;
+  const topLeft=camera.worldToScreen({x,y});
+  const bottomRight=camera.worldToScreen({x:x+width,y:y+height});
+  assert.ok(topLeft.x>=0&&topLeft.y>=0&&bottomRight.x<=camera.width&&bottomRight.y<=camera.height,
+    `restaurant clipped at ${camera.width} × ${camera.height}`);
+}
+function assertCenterInside(camera){
+  const p=camera.screenToWorld({x:camera.width/2,y:camera.centerY});
+  for(const [i,a] of INTERIOR_OUTLINE.entries()){
+    const b=INTERIOR_OUTLINE[(i+1)%INTERIOR_OUTLINE.length];
+    assert.ok((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x)>=-1e-7,`camera passed edge ${i}`);
   }
 }
-test('the kitchen keeps both pots visible and overview stays inside at 95 percent',()=>{
+test('the kitchen starts with both pots in view and the restaurant preset fits the room',()=>{
   for(const [w,h] of sizes){
     const camera=new WorldCamera();camera.resize(w,h);
-    assertInterior(camera);
+    assert.ok(camera.zoom<1.2,`kitchen starts too close at ${w} × ${h}`);
     for(const pot of MAIN_POTS){
       const p=camera.worldToScreen(pot.position);
       assert.ok(p.x>12&&p.x<w-8&&p.y>22&&p.y<h-22,`pot ${pot.id} obscured at ${w} × ${h}`);
     }
     camera.overview(true);
-    assert.equal(camera.zoom,.95);
-    assertInterior(camera);
-    const a=camera.worldToScreen(MAIN_POTS[0].position),b=camera.worldToScreen(MAIN_POTS[1].position);
-    const pa=MAIN_POTS[0].position,pb=MAIN_POTS[1].position;
-    near(b.x-a.x,(pb.x-pa.x)*.95);near(b.y-a.y,(pb.y-pa.y)*.95);
+    assert.equal(camera.zoom,camera.minZoom);
+    assertWholeRestaurant(camera);
   }
 });
-test('extreme pan, zoom and resize never expose space outside the room',()=>{
-  for(const [w,h] of [...sizes,[2560,1440],[3440,1440]]){
-    const c=new WorldCamera();c.resize(w,h);
-    c.zoomAt(100,{x:w/2,y:h/2},true);assert.equal(c.zoom,c.maxZoom);
-    for(const [dx,dy] of [[1e6,1e6],[-1e6,-1e6],[-1e6,1e6],[1e6,-1e6]]){
-      c.pan(dx,dy);assertInterior(c);
-    }
-    for(let i=0;i<20;i++)c.zoomAt(.8,{x:w*.75,y:h*.4});
-    for(let i=0;i<180;i++){c.update(1/60);assertInterior(c);}
-    near(c.zoom,c.minZoom);
-    for(const [dx,dy] of [[1e6,1e6],[-1e6,-1e6],[-1e6,1e6],[1e6,-1e6]]){
-      c.pan(dx,dy);assertInterior(c);
-    }
-    c.resize(h,w);assertInterior(c);
+test('repeated zoom-out from the kitchen reaches the full restaurant at each aspect ratio',()=>{
+  for(const [w,h] of sizes){
+    const camera=new WorldCamera();camera.resize(w,h);
+    const initialZoom=camera.zoom;
+    for(let i=0;i<20;i++)camera.zoomAt(.8,{x:w*.75,y:h*.4});
+    for(let i=0;i<180;i++)camera.update(1/60);
+    near(camera.zoom,camera.minZoom);
+    assert.ok(camera.zoom<initialZoom);
+    assertWholeRestaurant(camera);
+    camera.resize(h,w);
+    assertWholeRestaurant(camera);
   }
 });
 test('zoom preserves the point under the pointer when away from camera bounds',()=>{
@@ -52,6 +51,20 @@ test('zoom preserves the point under the pointer when away from camera bounds',(
   c.focus(planToWorld({x:13,y:8}),1,true);
   const anchor={x:650,y:430},before=c.screenToWorld(anchor);
   c.zoomAt(1.2,anchor,true);const after=c.screenToWorld(anchor);near(before.x,after.x);near(before.y,after.y);
+});
+test('extreme pan and animated presets keep the camera centered on the room',()=>{
+  for(const [w,h] of sizes){
+    const c=new WorldCamera();c.resize(w,h);
+    c.zoomAt(100,{x:w/2,y:h/2},true);assert.equal(c.zoom,c.maxZoom);
+    for(const [dx,dy] of [[1e6,1e6],[-1e6,-1e6],[1e6,-1e6],[-1e6,1e6]]){
+      c.pan(dx,dy);assertCenterInside(c);
+    }
+    c.resize(h,w);assertCenterInside(c);
+    const old=c.zoom;c.overview();c.update(1/60);assert.ok(c.zoom<old&&c.zoom>c.minZoom);
+    for(let i=0;i<180;i++){c.update(1/60);assertCenterInside(c);}
+    near(c.zoom,c.minZoom);assertWholeRestaurant(c);
+    c.pan(1e6,1e6);assertWholeRestaurant(c);
+  }
 });
 test('panning can bring equipment and serving spots into view on all screen sizes',()=>{
   const targets=[...MAIN_POTS,...WALL_TOOLS,...STORAGE_UNITS,...BUFFER_SLOTS,...FINISHING_STATIONS,...SERVING_SPOTS,TRASH_CAN];

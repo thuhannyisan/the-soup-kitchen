@@ -1,5 +1,5 @@
 import {Navigation} from './Navigation.js';
-import {anchors,seats,props,ROOM,NAV_RADIUS,seatSurfaceHeight} from './RestaurantLayout.js';
+import {anchors,seats,props,NAV_RADIUS,seatSurfaceHeight} from './RestaurantLayout.js';
 import {planToWorld} from './IsoGeometry.js';
 import {ServiceClock,SERVICE_DAY,arrivalDelay} from './ServiceClock.js';
 import type {Seat} from './RestaurantLayout.js';
@@ -8,7 +8,6 @@ import type {WorldPoint} from './worldTypes.js';
 
 export type Customer={id:string;partyId:string;seat:Seat;position:WorldPoint;route:WorldPoint[];phase:'queued'|'entering'|'walking'|'sitting'|'seated'|'ready-to-leave'|'standing'|'leaving'|'exiting'|'gone';stride:number;sit:number;style:number};
 export const DINING_MINUTES=45;
-const doorwayInside=ROOM.top+NAV_RADIUS;
 export type Party={id:string;size:number;tableId:string;arrivedAt:number;customerIds:string[];diningStartedAt:number|null};
 export const PARTY_WEIGHTS=[{size:1,weight:.45},{size:2,weight:.35},{size:3,weight:.13},{size:4,weight:.07}];
 export function partySize(random=Math.random){let r=random();for(const p of PARTY_WEIGHTS){r-=p.weight;if(r<0)return p.size;}return 4;}
@@ -22,7 +21,7 @@ export class Customers {
   guests:Customer[]=[];
   // The room has no exterior floor. Keep the off-scene waiting line out of
   // both rendering and furniture depth sorting until a guest steps inside.
-  get visibleGuests(){return this.guests.filter(g=>g.phase!=='queued'&&g.phase!=='gone'&&g.position.y>=doorwayInside);}
+  get visibleGuests(){return this.guests.filter(g=>g.phase!=='queued'&&g.phase!=='gone'&&g.position.y>=NAV_RADIUS);}
   navigation:Navigation;
   parties:Party[]=[];
   clock:ServiceClock;
@@ -58,7 +57,7 @@ export class Customers {
       const routes=chosen.map(s=>this.navigation.path(anchors.entrance,s.approach));if(routes.some(r=>!r))continue;
       const party:Party={id:`party-${this.parties.length+1}`,size,tableId:key,arrivedAt:this.clock.minutes,customerIds:[],diningStartedAt:null};
       this.tableClaims.set(key,party.id);
-      let queueY=Math.min(ROOM.top-.5,...this.guests.filter(g=>g.phase==='queued'||g.phase==='entering').map(g=>g.position.y-.8));
+      let queueY=Math.min(-.5,...this.guests.filter(g=>g.phase==='queued'||g.phase==='entering').map(g=>g.position.y-.8));
       for(const [i,seat] of chosen.entries()){
         const id=`customer-${this.guests.length+1}`;party.customerIds.push(id);
         this.guests.push({id,partyId:party.id,seat,position:{x:anchors.entrance.x,y:queueY},route:routes[i]!,phase:'queued',stride:0,sit:0,style:Math.floor(this.random()*customerClothes.length)});queueY-=.8;
@@ -128,8 +127,8 @@ export class Customers {
       return changed;
     }
     if(guest.phase==='exiting'){
-      guest.position.y=Math.max(doorwayInside,guest.position.y-remaining*2.5);guest.stride+=remaining*2.5*7;
-      if(guest.position.y<=doorwayInside){
+      guest.position.y=Math.max(NAV_RADIUS,guest.position.y-remaining*2.5);guest.stride+=remaining*2.5*7;
+      if(guest.position.y<=NAV_RADIUS){
         guest.phase='gone';changed=true;
         const party=this.parties.find(p=>p.id===guest!.partyId)!;
         if(party.customerIds.every(id=>this.guests.some(g=>g.id===id&&g.phase==='gone'))&&this.tableClaims.get(party.tableId)===party.id)this.tableClaims.delete(party.tableId);
@@ -158,7 +157,7 @@ export class Customers {
     return changed;
   }
   draw(c:CanvasRenderingContext2D,g:Customer,reducedMotion=false){
-    if(g.phase==='queued'||g.phase==='gone'||g.position.y<doorwayInside)return;
+    if(g.phase==='queued'||g.phase==='gone'||g.position.y<NAV_RADIUS)return;
     const p=planToWorld(g.position),sitting=['sitting','seated','ready-to-leave','standing'].includes(g.phase),t=sitting?g.sit:0;
     const walk=!sitting&&!reducedMotion?Math.sin(g.stride):0,direction=customerDirections[g.seat.facing as keyof typeof customerDirections];
     const f=planToWorld(direction),o=planToWorld({x:0,y:0}),dx=(f.x-o.x)*.35,dy=(f.y-o.y)*.35;
