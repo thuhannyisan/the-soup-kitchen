@@ -14,7 +14,7 @@ test('every stocked ingredient can simmer without stopping animation or producin
 test('each physical storage has an accessible opener and the overlay has its required controls',async()=>{
  const html=await readFile('dist/index.html','utf8');
  for(const id of ['open-pantry','open-fridge','open-cupboard','inventory-search','inventory-categories','inventory-feedback','inventory-empty','inventory-count','close-storage'])assert.ok(html.includes(`id="${id}"`),id);
- assert.match(html,/<dialog id="inventory-panel" aria-labelledby="inventory-title">/);
+ assert.match(html,/<dialog id="inventory-panel"[^>]* aria-labelledby="inventory-title">/);
 });
 
 test('32 Earth ingredients have valid unique identities and packaged SVG artwork',async()=>{

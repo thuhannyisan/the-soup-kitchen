@@ -9,6 +9,7 @@ const workspace=new KitchenWorkspace();
 const interaction=new KitchenInteraction(workspace,(kind,id)=>scene.requireNearby(kind,id));
 const $=(id:string)=>document.getElementById(id)!;
 const inventory=$('inventory-panel') as HTMLDialogElement;
+const playGuide=$('play-guide') as HTMLDialogElement;
 let inventoryKind:string|null=null,category='All';
 let inventoryOpener:HTMLElement|null=null;
 let message='Tap floor to walk. Walk close to equipment to use it, or tap distant equipment to walk over first. Drag floor to pan.';
@@ -67,11 +68,12 @@ for(const item of ingredients){
 }
 $('put-down').addEventListener('click',()=>announce(interaction.putDown()));
 $('open-shop').addEventListener('click',()=>scene.openShop());
+$('open-help').addEventListener('click',()=>playGuide.showModal());
 $('close-storage').addEventListener('click',closeInventory);
 inventory.addEventListener('cancel',ev=>{ev.preventDefault();closeInventory();});
 inventory.addEventListener('click',ev=>{if(ev.target===inventory){const r=inventory.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)closeInventory();}});
 $('inventory-search').addEventListener('input',render);
 for(const [id,action] of Object.entries({'view-all':()=>scene.camera.overview(),'view-kitchen':()=>scene.camera.kitchen(),'view-player':()=>scene.showPlayer(),'zoom-in':()=>scene.zoomBy(1.25),'zoom-out':()=>scene.zoomBy(1/1.25)}))$(id).addEventListener('click',()=>{scene.cancelDrag();scene.followPlayer=false;action();});
 window.addEventListener('blur',()=>{scene.cancelDrag();equipment?.cancel();});
-window.addEventListener('keydown',ev=>{if(ev.key==='Escape'){scene.cancelDrag();equipment?.cancel();if(inventory.open)closeInventory();else announce(interaction.putDown());}});
+window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!playGuide.open){scene.cancelDrag();equipment?.cancel();if(inventory.open)closeInventory();else announce(interaction.putDown());}});
 render();
