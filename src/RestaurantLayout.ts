@@ -10,6 +10,14 @@ export type Seat={id:string;tableId:string;position:WorldPoint;approach:WorldPoi
 export function seatSurfaceHeight(kind:PlanProp['kind']){return kind==='bench'?29:kind==='stool'?39:28;}
 
 export const ROOM={width:26,depth:16,wallHeight:145,entrance:{left:11.8,right:14.2}};
+export const INTERIOR_OUTLINE=[
+  planToWorld({x:0,y:0},ROOM.wallHeight),
+  planToWorld({x:ROOM.width,y:0},ROOM.wallHeight),
+  planToWorld({x:ROOM.width,y:0}),
+  planToWorld({x:ROOM.width,y:ROOM.depth}),
+  planToWorld({x:0,y:ROOM.depth}),
+  planToWorld({x:0,y:ROOM.depth},ROOM.wallHeight),
+];
 export const WORLD_BOUNDS={x:40,y:0,width:1960,height:1300};
 export const WORLD_SIZE={width:2100,height:1350};
 export const NAV_RADIUS=.28;
@@ -110,8 +118,6 @@ export const COOKING_SCALE=MAIN_POTS[0].scale;
 export const COOKING_TRANSFORM=MAIN_POTS[0].transform;
 export function cookingToWorld(p:WorldPoint,potId='a'):WorldPoint{const t=MAIN_POTS.find(s=>s.id===potId)!.transform;return {x:t.x+p.x*t.scale,y:t.y+p.y*t.scale}}
 export function worldToCooking(p:WorldPoint,potId='a'):WorldPoint{const t=MAIN_POTS.find(s=>s.id===potId)!.transform;return {x:(p.x-t.x)/t.scale,y:(p.y-t.y)/t.scale}}
-export const KITCHEN_VIEW={center:{x:760,y:370},width:900,height:720};
-
 export function footprint(p:PlanRect){return {minX:p.x-p.width/2,maxX:p.x+p.width/2,minY:p.y-p.depth/2,maxY:p.y+p.depth/2}}
 export function isWalkable(p:WorldPoint,radius=NAV_RADIUS){
   if(p.x<radius||p.x>ROOM.width-radius||p.y<radius||p.y>ROOM.depth-radius)return false;

@@ -3,7 +3,7 @@ import {POT, potAt, workstationAt, PointerGesture} from './geometry.js';
 import {Simmer,soupColor} from './Simmer.js';
 import {assetUrl} from './assets.js';
 import {WorldCamera} from './WorldCamera.js';
-import {Restaurant, WORLD_BOUNDS} from './Restaurant.js';
+import {Restaurant} from './Restaurant.js';
 import {COOKING_POSITION,MAIN_POTS,FINISHING_STATIONS,BUFFER_SLOTS,STORAGE_UNITS,WALL_TOOLS,SERVING_SPOTS,worldToCooking} from './RestaurantLayout.js';
 import {drawUtensil} from './HeldItems.js';
 import type {HeldItem} from './HeldItems.js';
@@ -40,7 +40,7 @@ export class KitchenScene {
   ctx:CanvasRenderingContext2D;
   images = new Map<string,HTMLImageElement>();
   gesture = new PointerGesture();
-  camera = new WorldCamera(WORLD_BOUNDS);
+  camera = new WorldCamera();
   restaurant = new Restaurant();
   player = new Player();
   customers:Customers;
@@ -254,7 +254,7 @@ export class KitchenScene {
     if(best&&this.movePlayer(best))this.changed({kind:'notice',message:'Walking closer. Tap the equipment again when you arrive to use it.'});
     return !!best;
   }
-  showPlayer(){this.followPlayer=true;this.camera.view='free';this.camera.focus(planToWorld(this.player.position,35),Math.max(this.zoom,.65));}
+  showPlayer(){this.followPlayer=true;this.camera.view='free';this.camera.focus(planToWorld(this.player.position,35),Math.max(this.zoom,this.camera.minZoom*1.5));}
   zoomBy(factor:number){this.followPlayer=false;this.camera.zoomAt(factor,{x:this.width/2,y:this.height/2})}
   ensureKitchen(){
     const p=this.camera.worldToScreen(COOKING_POSITION);
@@ -511,7 +511,6 @@ export class KitchenScene {
     const c=this.ctx;
     c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;
     c.translate(this.offsetX,this.offsetY);c.scale(this.zoom,this.zoom);
-    this.restaurant.drawSurroundings(c,this.camera.screenToWorld({x:0,y:0}),this.camera.screenToWorld({x:this.width,y:this.height}));
     this.restaurant.draw(c,{position:this.player.position,draw:()=>this.player.draw(c,this.reducedMotion,this.getCarried(),this.images,!!stirPose),drawRoute:()=>{this.player.drawRoute(c);this.drawWallTools();}},this.customers.visibleGuests.map(g=>({position:g.position,seatId:['sitting','seated','ready-to-leave','standing'].includes(g.phase)?g.seat.id:undefined,draw:()=>this.customers.draw(c,g,this.reducedMotion)})));
     if(this.showGeometry)this.restaurant.drawGeometry(c);
     for(const pot of MAIN_POTS){
