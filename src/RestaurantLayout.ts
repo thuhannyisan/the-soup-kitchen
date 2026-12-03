@@ -56,7 +56,11 @@ prop('back-prep','storage',9.6,1.15,1.25,1.7,62,'kitchen',{label:'PREP'});
 prop('pantry','storage',.85,.95,1.35,1.4,112,'kitchen',{label:'PANTRY'});
 prop('cupboard','cupboard',9.6,1.7,1.8,1.2,185,'kitchen',{solid:false,label:'SPICES'});
 prop('buffer-rack','counter',6.7,4.65,4.1,1.8,58,'kitchen');
-prop('counter-front','counter',5.25,7.1,10.5,1,62,'kitchen');
+const finishingCounter=prop('counter-front','counter',5.25,7.1,10.5,1,62,'kitchen');
+export const COUNTER_DEVICES=[
+  {id:'laptop',label:'Laptop',x:.47,y:7.05,width:.70,depth:.70,hitHeight:73,approach:{x:1.30,y:6.10}},
+  {id:'register',label:'Cash register',x:1.20,y:7.25,width:.62,depth:.60,hitHeight:71,approach:{x:1.63,y:6.13}}
+].map(device=>({...device,base:finishingCounter.height,position:planToWorld(device,device.hitHeight)}));
 prop('customer-counter','dining-counter',5.25,8.2,10.5,1.2,53,'counter-dining');
 prop('counter-return','counter',10.7,2.65,.6,5.3,92,'counter');
 // Customer chairs face an empty eating ledge, separate from the kitchen finishing worktop.

@@ -1,5 +1,5 @@
 import {planToWorld} from './IsoGeometry.js';
-import {ROOM,INTERIOR_OUTLINE,props,windows,zones,seats,anchors,footprint,aisle,WORLD_SIZE,seatSurfaceHeight} from './RestaurantLayout.js';
+import {ROOM,INTERIOR_OUTLINE,props,windows,zones,seats,anchors,footprint,aisle,WORLD_SIZE,seatSurfaceHeight,COUNTER_DEVICES} from './RestaurantLayout.js';
 import type {PlanProp,PlanRect} from './RestaurantLayout.js';
 export {WORLD_BOUNDS,WORLD_SIZE,restaurantLayout} from './RestaurantLayout.js';
 
@@ -7,6 +7,12 @@ export {WORLD_BOUNDS,WORLD_SIZE,restaurantLayout} from './RestaurantLayout.js';
 export class Restaurant {
   cache:OffscreenCanvas|null=null;
   layers=new Map<string,{image:OffscreenCanvas;x:number;y:number}>();
+  laptopAwake=false;
+  toggleLaptop(){
+    this.laptopAwake=!this.laptopAwake;
+    this.layers.delete('counter-front');
+    return this.laptopAwake;
+  }
   sortedProps=[...props].sort((a,b)=>this.depth(a)-this.depth(b));
   depth(p:PlanProp){return planToWorld({x:p.x+p.width/2,y:p.y+p.depth/2}).y;}
   polygon(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,points:{x:number;y:number}[],fill:string,stroke?:string){
@@ -68,7 +74,8 @@ export class Restaurant {
       // Each static object is cached separately so the player can pass behind it.
       if(!this.layers.has(prop.id)){
         const b=footprint(prop),corners=[{x:b.minX,y:b.minY},{x:b.maxX,y:b.minY},{x:b.maxX,y:b.maxY},{x:b.minX,y:b.maxY}].map(p=>planToWorld(p));
-        const x=Math.floor(Math.min(...corners.map(p=>p.x))-20),y=Math.floor(Math.min(...corners.map(p=>p.y))-Math.max(prop.height,prop.kind==='heater'?176:0)-20);
+        const top=prop.id==='counter-front'?prop.height+27:prop.kind==='heater'?176:prop.height;
+        const x=Math.floor(Math.min(...corners.map(p=>p.x))-20),y=Math.floor(Math.min(...corners.map(p=>p.y))-top-20);
         const width=Math.ceil(Math.max(...corners.map(p=>p.x))-x+20),height=Math.ceil(Math.max(...corners.map(p=>p.y))-y+20);
         const image=new OffscreenCanvas(width,height),ctx=image.getContext('2d')!;ctx.translate(-x,-y);this.drawProp(ctx,prop);this.layers.set(prop.id,{image,x,y});
       }
@@ -137,6 +144,7 @@ export class Restaurant {
       c.fillStyle='#d7d0a5';c.font='bold 11px Arial';c.textAlign='center';c.fillText('BIN',q.x,q.y);c.textAlign='start';return;
     }
     this.box(c,r,p.height,p.id==='counter-front'?'#a8afa0':p.kind==='fridge'?'#9ba795':p.kind==='counter'?'#b09c73':p.kind==='heater'?'#5e6d60':'#a9afa0',p.kind==='counter'?'#69785a':'#657561');
+    if(p.id==='counter-front')this.drawCounterDevices(c);
     if(p.kind==='range')for(const dx of [-1.15,1.15]){
       const q=planToWorld({x:p.x+dx,y:p.y},p.height+1);c.fillStyle='#2e4335';c.beginPath();c.ellipse(q.x,q.y,22,10,0,0,Math.PI*2);c.fill();
     }
@@ -147,6 +155,38 @@ export class Restaurant {
     }
     if(p.kind==='heater')this.box(c,{x:p.x,y:p.y,width:.25,depth:.25},176,'#7b8879','#4c5f50',p.height);
     if(p.label)this.label(c,p.label,p.x,p.y,p.height+3);
+  }
+  drawCounterDevices(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D){
+    const [laptop,register]=COUNTER_DEVICES;
+    const {x,y,base}=laptop;
+    this.rect(c,{...laptop,width:laptop.width+.08,depth:laptop.depth+.08},base+.1,'#24332a40');
+    this.box(c,laptop,base+3,'#7d8984','#495951',base);
+    this.rect(c,{x:x+.08,y,width:.29,depth:.53},base+3.1,'#46524b');
+    for(const dx of [-.01,.05,.11,.17])this.line(c,{x:x+dx,y:y-.24},{x:x+dx,y:y+.24},base+3.2,'#939e8e',1);
+    this.rect(c,{x:x+.28,y,width:.08,depth:.20},base+3.2,'#a1a998');
+    const screen=(lo:number,hi:number,halfDepth:number,fill:string,stroke?:string)=>{
+      const screenPoint=(height:number,side:number)=>planToWorld({x:x-.23-height*.005,y:y+side},base+3+height);
+      this.polygon(c,[screenPoint(lo,-halfDepth),screenPoint(hi,-halfDepth),screenPoint(hi,halfDepth),screenPoint(lo,halfDepth)],fill,stroke);
+    };
+    screen(0,24,.35,'#43514b','#a3ae9e');
+    screen(3,21,.30,this.laptopAwake?'#95b9a7':'#30483f');
+    if(this.laptopAwake){
+      screen(16,18,.24,'#d9e6ce');
+      screen(6,13,.24,'#678e7e');
+    }
+
+    const z=register.base;
+    this.rect(c,{...register,width:register.width+.08,depth:register.depth+.08},z+.1,'#24332a40');
+    this.box(c,register,z+9,'#5f6452','#434c40',z);
+    this.line(c,{x:register.x-.19,y:register.y+.30},{x:register.x+.19,y:register.y+.30},z+4,'#ada487',1.5);
+    const display={x:register.x-.20,y:register.y,width:.18,depth:.42};
+    this.box(c,display,z+20,'#707661','#3c4a40',z+9);
+    const faceX=display.x+display.width/2+.01;
+    this.polygon(c,[planToWorld({x:faceX,y:display.y-.17},z+17),planToWorld({x:faceX,y:display.y+.17},z+17),
+      planToWorld({x:faceX,y:display.y+.17},z+12),planToWorld({x:faceX,y:display.y-.17},z+12)],'#aaba89');
+    for(const dx of [.04,.15,.24])for(const dy of [-.14,0,.14]){
+      this.rect(c,{x:register.x+dx,y:register.y+dy,width:.065,depth:.09},z+9.1,dx===.24&&dy===.14?'#ba9b64':'#a39f88');
+    }
   }
   drawGeometry(c:CanvasRenderingContext2D){
     for(const z of zones)this.rect(c,{x:z.x+z.width/2,y:z.y+z.depth/2,width:z.width,depth:z.depth},1,'#8db69416','#d5d8a480');
