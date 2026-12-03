@@ -1,4 +1,4 @@
-import {MAIN_POTS,BUFFER_SLOTS,FINISHING_STATIONS,STORAGE_UNITS,WALL_TOOLS,SERVING_SPOTS,TRASH_CAN,COUNTER_DEVICES,props} from './RestaurantLayout.js';
+import {MAIN_POTS,BUFFER_SLOTS,FINISHING_STATIONS,STORAGE_UNITS,WALL_TOOLS,SERVING_SPOTS,TRASH_CAN,LAPTOP,props} from './RestaurantLayout.js';
 import {planToWorld} from './IsoGeometry.js';
 import {workstationAt} from './geometry.js';
 import {KitchenScene} from './KitchenScene.js';
@@ -34,7 +34,7 @@ export class EquipmentControls {
     for(const s of FINISHING_STATIONS)this.add('station',s.id,s.position);
     for(const s of SERVING_SPOTS)this.add('seat',s.id,s.position);
     this.add('trash',TRASH_CAN.id,TRASH_CAN.position);
-    for(const device of COUNTER_DEVICES)this.add('counter-device',device.id,device.position);
+    this.add('laptop',LAPTOP.id,LAPTOP.position);
     const sink=props.find(p=>p.id==='wash')!;this.add('sink','sink',planToWorld(sink,62));
     scene.useBin=id=>this.activate('buffer',id);
     scene.usePot=id=>this.activate('pot',id);
@@ -132,10 +132,7 @@ export class EquipmentControls {
     if(kind==='seat')res=this.interaction.deliver(id);
     if(kind==='trash')res=this.interaction.trash();
     if(kind==='sink')res=this.interaction.sink();
-    if(kind==='counter-device'){
-      if(id==='laptop')res={message:this.scene.restaurant.toggleLaptop()?'Laptop screen on.':'Laptop screen off.'};
-      else res={message:`Cash register · ${w.servedCount} ${w.servedCount===1?'bowl':'bowls'} served today.`};
-    }
+    if(kind==='laptop')res={message:this.scene.restaurant.toggleLaptop()?'Laptop screen on.':'Laptop screen off.'};
     if(kind==='pot'){
       w.selectPot(id);
       if(this.interaction.hand?.kind==='spatula'){
@@ -176,7 +173,7 @@ export class EquipmentControls {
         b.dataset.customer=String(!!place.customerId);
       }
       if(kind==='trash')label='Trash can: discard the carried bowl';
-      if(kind==='counter-device')label=COUNTER_DEVICES.find(d=>d.id===id)!.label;
+      if(kind==='laptop')label='Laptop';
       if(kind==='sink')label='Sink: rinse a carried bowl or choose a pot to empty';
       b.setAttribute('aria-label',label);
       b.title=kind==='seat'?(b.dataset.occupied==='true'?'A bowl is already in front of this chair.':b.dataset.customer==='true'?'Serve the customer seated here.':'Wait for a customer to sit here.'):label;
@@ -191,7 +188,7 @@ export class EquipmentControls {
       e.button.style.left=`${p.x}px`;e.button.style.top=`${p.y}px`;
       if(e.kind==='buffer'){e.button.style.width=`${Math.max(12,48*s.zoom)}px`;e.button.style.height=`${Math.max(12,24*s.zoom)}px`;e.button.style.minHeight='0';}
       if(e.kind==='seat'){e.button.style.width=`${Math.max(12,36*s.zoom)}px`;e.button.style.height=`${Math.max(12,28*s.zoom)}px`;e.button.style.minHeight='0';}
-      if(e.kind==='counter-device'){e.button.style.width=`${40*s.zoom}px`;e.button.style.height=`${32*s.zoom}px`;e.button.style.minHeight='0';}
+      if(e.kind==='laptop'){e.button.style.width=`${40*s.zoom}px`;e.button.style.height=`${32*s.zoom}px`;e.button.style.minHeight='0';}
       const nearby=s.canUseEquipment(e.kind,e.id);
       e.button.dataset.nearby=String(nearby);
       e.button.setAttribute('aria-description',nearby?'Within reach. Ready to use.':'Out of reach. Activate to walk closer, then tap again to use.');

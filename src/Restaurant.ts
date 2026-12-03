@@ -1,5 +1,5 @@
 import {planToWorld} from './IsoGeometry.js';
-import {ROOM,INTERIOR_OUTLINE,props,windows,zones,seats,anchors,footprint,aisle,WORLD_SIZE,seatSurfaceHeight,COUNTER_DEVICES} from './RestaurantLayout.js';
+import {ROOM,INTERIOR_OUTLINE,props,windows,zones,seats,anchors,footprint,aisle,WORLD_SIZE,seatSurfaceHeight,LAPTOP} from './RestaurantLayout.js';
 import type {PlanProp,PlanRect} from './RestaurantLayout.js';
 export {WORLD_BOUNDS,WORLD_SIZE,restaurantLayout} from './RestaurantLayout.js';
 
@@ -144,7 +144,7 @@ export class Restaurant {
       c.fillStyle='#d7d0a5';c.font='bold 11px Arial';c.textAlign='center';c.fillText('BIN',q.x,q.y);c.textAlign='start';return;
     }
     this.box(c,r,p.height,p.id==='counter-front'?'#a8afa0':p.kind==='fridge'?'#9ba795':p.kind==='counter'?'#b09c73':p.kind==='heater'?'#5e6d60':'#a9afa0',p.kind==='counter'?'#69785a':'#657561');
-    if(p.id==='counter-front')this.drawCounterDevices(c);
+    if(p.id==='counter-front')this.drawLaptop(c);
     if(p.kind==='range')for(const dx of [-1.15,1.15]){
       const q=planToWorld({x:p.x+dx,y:p.y},p.height+1);c.fillStyle='#2e4335';c.beginPath();c.ellipse(q.x,q.y,22,10,0,0,Math.PI*2);c.fill();
     }
@@ -156,11 +156,10 @@ export class Restaurant {
     if(p.kind==='heater')this.box(c,{x:p.x,y:p.y,width:.25,depth:.25},176,'#7b8879','#4c5f50',p.height);
     if(p.label)this.label(c,p.label,p.x,p.y,p.height+3);
   }
-  drawCounterDevices(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D){
-    const [laptop,register]=COUNTER_DEVICES;
-    const {x,y,base}=laptop;
-    this.rect(c,{...laptop,width:laptop.width+.08,depth:laptop.depth+.08},base+.1,'#24332a40');
-    this.box(c,laptop,base+3,'#7d8984','#495951',base);
+  drawLaptop(c:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D){
+    const {x,y,base}=LAPTOP;
+    this.rect(c,{...LAPTOP,width:LAPTOP.width+.08,depth:LAPTOP.depth+.08},base+.1,'#24332a40');
+    this.box(c,LAPTOP,base+3,'#7d8984','#495951',base);
     this.rect(c,{x:x+.08,y,width:.29,depth:.53},base+3.1,'#46524b');
     for(const dx of [-.01,.05,.11,.17])this.line(c,{x:x+dx,y:y-.24},{x:x+dx,y:y+.24},base+3.2,'#939e8e',1);
     this.rect(c,{x:x+.28,y,width:.08,depth:.20},base+3.2,'#a1a998');
@@ -173,19 +172,6 @@ export class Restaurant {
     if(this.laptopAwake){
       screen(16,18,.24,'#d9e6ce');
       screen(6,13,.24,'#678e7e');
-    }
-
-    const z=register.base;
-    this.rect(c,{...register,width:register.width+.08,depth:register.depth+.08},z+.1,'#24332a40');
-    this.box(c,register,z+9,'#5f6452','#434c40',z);
-    this.line(c,{x:register.x-.19,y:register.y+.30},{x:register.x+.19,y:register.y+.30},z+4,'#ada487',1.5);
-    const display={x:register.x-.20,y:register.y,width:.18,depth:.42};
-    this.box(c,display,z+20,'#707661','#3c4a40',z+9);
-    const faceX=display.x+display.width/2+.01;
-    this.polygon(c,[planToWorld({x:faceX,y:display.y-.17},z+17),planToWorld({x:faceX,y:display.y+.17},z+17),
-      planToWorld({x:faceX,y:display.y+.17},z+12),planToWorld({x:faceX,y:display.y-.17},z+12)],'#aaba89');
-    for(const dx of [.04,.15,.24])for(const dy of [-.14,0,.14]){
-      this.rect(c,{x:register.x+dx,y:register.y+dy,width:.065,depth:.09},z+9.1,dx===.24&&dy===.14?'#ba9b64':'#a39f88');
     }
   }
   drawGeometry(c:CanvasRenderingContext2D){
