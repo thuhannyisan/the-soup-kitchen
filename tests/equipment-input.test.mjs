@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {KitchenWorkspace} from '../dist/src/KitchenWorkspace.js';
 import {KitchenInteraction} from '../dist/src/KitchenInteraction.js';
 import {EquipmentControls} from '../dist/src/EquipmentControls.js';
-import {MAIN_POTS,FINISHING_STATIONS,SERVING_SPOTS,COUNTER_DEVICES} from '../dist/src/RestaurantLayout.js';
+import {MAIN_POTS,FINISHING_STATIONS,SERVING_SPOTS,LAPTOP} from '../dist/src/RestaurantLayout.js';
 import {canUseEquipment,equipmentApproaches} from '../dist/src/EquipmentReach.js';
 import {Player} from '../dist/src/Player.js';
 import {storedIngredients} from '../dist/src/ingredients.js';
@@ -212,31 +212,28 @@ test('dragging a wall tool does not perform actions, and held items replace the 
   scene.player.position={x:18,y:10};assert.equal(interaction.equip('ladle').ok,false);assert.equal(scene.getCarried(),null);
 });
 
-test('counter devices are reachable from the kitchen and keep nearby trash and bowl taps separate',()=>{
-  const {w,scene,controls,button,fire,messages}=setup();
+test('the laptop is reachable from the kitchen and keeps nearby trash and bowl taps separate',()=>{
+  const {scene,controls,button,fire,messages}=setup();
   scene.player=new Player();
   let awake=false;
   scene.restaurant={toggleLaptop(){awake=!awake;return awake;}};
+  const laptop=button('laptop',LAPTOP.id);
+  assert.equal(controls.entries.some(e=>e.id==='register'),false);
 
-  for(const {id,approach} of COUNTER_DEVICES){
-    const target=button('counter-device',id);
-    fire(target,'pointerdown');fire(target,'click');
-    assert.deepEqual(scene.approaches.at(-1),{kind:'counter-device',id});
-    assert.equal(messages.length,0);
-    assert.ok(scene.player.moveTo(approach));
-    for(let n=0;n<4000&&scene.player.moving;n++)scene.player.update(1/60);
-    assert.ok(scene.canUseEquipment('counter-device',id));
-    scene.player=new Player();
-  }
+  fire(laptop,'pointerdown');fire(laptop,'click');
+  assert.deepEqual(scene.approaches.at(-1),{kind:'laptop',id:LAPTOP.id});
+  assert.equal(messages.length,0);
+  assert.ok(scene.player.moveTo(LAPTOP.approach));
+  for(let n=0;n<4000&&scene.player.moving;n++)scene.player.update(1/60);
+  assert.ok(scene.canUseEquipment('laptop',LAPTOP.id));
 
-  scene.player.position=COUNTER_DEVICES[0].approach;
-  const laptop=button('counter-device','laptop'),register=button('counter-device','register');
   fire(laptop,'pointerdown');fire(laptop,'pointerup');fire(laptop,'click');
   assert.equal(awake,true);
-  w.servedCount=1;fire(register,'click');
-  assert.equal(messages.at(-1),'Cash register · 1 bowl served today.');
+  assert.equal(messages.at(-1),'Laptop screen on.');
+  fire(laptop,'click');
+  assert.equal(awake,false);
 
-  const neighbors=controls.entries.filter(e=>e.kind==='counter-device'||e.kind==='trash'||(e.kind==='station'&&e.id==='1'));
+  const neighbors=controls.entries.filter(e=>e.kind==='laptop'||e.kind==='trash'||(e.kind==='station'&&e.id==='1'));
   for(const zoom of [.9,1.1,2.6]){
     scene.zoom=zoom;controls.position();
     for(const a of neighbors)for(const b of neighbors){
