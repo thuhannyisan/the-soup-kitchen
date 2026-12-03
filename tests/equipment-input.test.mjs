@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {KitchenWorkspace} from '../dist/src/KitchenWorkspace.js';
 import {KitchenInteraction} from '../dist/src/KitchenInteraction.js';
 import {EquipmentControls} from '../dist/src/EquipmentControls.js';
-import {MAIN_POTS,FINISHING_STATIONS,SERVING_SPOTS} from '../dist/src/RestaurantLayout.js';
+import {MAIN_POTS,FINISHING_STATIONS,SERVING_SPOTS,COUNTER_DEVICES} from '../dist/src/RestaurantLayout.js';
 import {canUseEquipment,equipmentApproaches} from '../dist/src/EquipmentReach.js';
 import {Player} from '../dist/src/Player.js';
 import {storedIngredients} from '../dist/src/ingredients.js';
@@ -25,10 +25,11 @@ function setup(){
     camera:{stop(){},worldToScreen:p=>p,focus(){}},canvas:{getBoundingClientRect:()=>({left:0,top:0})},
     stirs:[],pours:[],worldPoint:(x,y)=>({x,y}),addIngredient:(_,id)=>scene.requireNearby('pot',id)&&w.addToPot(id),stir(){this.stirs.push(w.selectedPot);},pour(source,id){this.pours.push([source,id]);},reset(){}};
   for(const spot of w.diningSpots)spot.customerId=`fixture-${spot.id}`;
-  const controls=new EquipmentControls(scene,interaction,()=>{});
+  const messages=[];
+  const controls=new EquipmentControls(scene,interaction,res=>messages.push(res.message));
   const button=(kind,id)=>controls.entries.find(e=>e.kind===kind&&e.id===id).button;
   const fire=(b,event,x=22,y=22,pointerId=1)=>b.listeners[event]({clientX:x,clientY:y,pointerId,button:0,preventDefault(){}});
-  return {w,scene,controls,interaction,button,fire};
+  return {w,scene,controls,interaction,button,fire,messages};
 }
 
 test('physical chair spots place once after walking; occupied taps and cancelled gestures keep the next bowl in hand',()=>{
@@ -209,4 +210,40 @@ test('dragging a wall tool does not perform actions, and held items replace the 
   interaction.takeIngredient('carrot');assert.deepEqual(scene.getCarried(),{kind:'ingredient',id:'carrot'});
   interaction.putDown();assert.equal(scene.getCarried(),null);
   scene.player.position={x:18,y:10};assert.equal(interaction.equip('ladle').ok,false);assert.equal(scene.getCarried(),null);
+});
+
+test('counter devices are reachable from the kitchen and keep nearby trash and bowl taps separate',()=>{
+  const {w,scene,controls,button,fire,messages}=setup();
+  scene.player=new Player();
+  let awake=false;
+  scene.restaurant={toggleLaptop(){awake=!awake;return awake;}};
+
+  for(const {id,approach} of COUNTER_DEVICES){
+    const target=button('counter-device',id);
+    fire(target,'pointerdown');fire(target,'click');
+    assert.deepEqual(scene.approaches.at(-1),{kind:'counter-device',id});
+    assert.equal(messages.length,0);
+    assert.ok(scene.player.moveTo(approach));
+    for(let n=0;n<4000&&scene.player.moving;n++)scene.player.update(1/60);
+    assert.ok(scene.canUseEquipment('counter-device',id));
+    scene.player=new Player();
+  }
+
+  scene.player.position=COUNTER_DEVICES[0].approach;
+  const laptop=button('counter-device','laptop'),register=button('counter-device','register');
+  fire(laptop,'pointerdown');fire(laptop,'pointerup');fire(laptop,'click');
+  assert.equal(awake,true);
+  w.servedCount=1;fire(register,'click');
+  assert.equal(messages.at(-1),'Cash register · 1 bowl served today.');
+
+  const neighbors=controls.entries.filter(e=>e.kind==='counter-device'||e.kind==='trash'||(e.kind==='station'&&e.id==='1'));
+  for(const zoom of [.9,1.1,2.6]){
+    scene.zoom=zoom;controls.position();
+    for(const a of neighbors)for(const b of neighbors){
+      if(a===b)continue;
+      const width=parseFloat(b.button.style.width)||(b.kind==='trash'?34:44);
+      const height=parseFloat(b.button.style.height)||(b.kind==='trash'?34:44);
+      assert.ok(Math.abs(a.position.x-b.position.x)*zoom>width/2||Math.abs(a.position.y-b.position.y)*zoom>height/2);
+    }
+  }
 });
